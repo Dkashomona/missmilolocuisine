@@ -5,6 +5,7 @@ import { AccountSheet, type TeamList } from './AccountSheet'
 import type { Backend, Rows } from './data/backend'
 import { toDay } from './dates'
 import { EntryForm, type EntryDraft } from './EntryForm'
+import { ListSheet, type ListOf } from './ListSheet'
 import { JobForm } from './JobForm'
 import { Catering } from './screens/Catering'
 import { Home } from './screens/Home'
@@ -17,7 +18,7 @@ import { Aurora, color, Glass, Logo, T } from './ui'
 
 const TABS = ['Home', 'Catering', 'Truck', 'Stores', 'Reports'] as const
 type Tab = (typeof TABS)[number]
-type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job } | { kind: 'account' }
+type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job; date?: string } | { kind: 'account' }
 
 export interface Ctx {
   rows: Rows
@@ -27,7 +28,9 @@ export interface Ctx {
   /** Deletes, with a way back. */
   drop: <K extends CollectionName>(name: K, row: Collections[K]) => void
   openEntry: (draft: EntryDraft) => void
-  openJob: (job?: Job) => void
+  /** Shows the sales and expenses behind a number. */
+  openList: (list: ListOf) => void
+  openJob: (job?: Job, date?: string) => void
   goJob: (id: string) => void
 }
 
@@ -54,6 +57,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   const [jobId, setJobId] = useState<string>()
   const [team, setTeam] = useState<TeamList>()
   const [sheet, setSheet] = useState<SheetState>()
+  const [list, setList] = useState<ListOf>()
   const [toast, setToast] = useState<{ text: string; undo?: () => void }>()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const main = useRef<ScrollViewInstance>(null)
@@ -64,7 +68,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       backend.watch(name, (list) => setRows((r) => ({ ...r, [name]: list })), () => setBroken(true)),
     )
     // The app still opens when one of these cannot be read.
-    const more: CollectionName[] = backend.role === 'admin' ? ['packages', 'checks', 'moves'] : ['packages']
+    const more: CollectionName[] = backend.role === 'admin' ? ['packages', 'daysOff', 'checks', 'moves'] : ['packages', 'daysOff']
     for (const name of more) {
       stops.push(backend.watch(name, (list) => setRows((r) => ({ ...r, [name]: list })), () => setRows((r) => ({ ...r, [name]: [] }))))
     }
@@ -89,8 +93,8 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   if (broken) return <Glass><T role="alert">Your numbers could not be loaded. Close the app and open it again.</T></Glass>
   if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><T tone="muted">Loading your numbers…</T></Glass>
 
-  const ready: Rows = { packages: [], checks: [], moves: [], entries: rows.entries, stores: rows.stores, jobs: rows.jobs }
-  for (const name of ['packages', 'checks', 'moves'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
+  const ready: Rows = { packages: [], daysOff: [], checks: [], moves: [], entries: rows.entries, stores: rows.stores, jobs: rows.jobs }
+  for (const name of ['packages', 'daysOff', 'checks', 'moves'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
   const ctx: Ctx = {
     rows: ready,
     today,
@@ -101,7 +105,8 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       say('Deleted', () => { save(name, row); say('Put back') })
     },
     openEntry: (draft) => setSheet({ kind: 'entry', draft }),
-    openJob: (job) => setSheet({ kind: 'job', job }),
+    openList: setList,
+    openJob: (job, date) => setSheet({ kind: 'job', job, date }),
     goJob: (id) => { setTab('Catering'); setJobId(id) },
   }
 
@@ -159,13 +164,15 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
           ))}
         </View>
       </View>
+      {/* It steps aside for the entry form, and is there again after. */}
+      {list && !sheet && <ListSheet ctx={ctx} list={list} onClose={() => setList(undefined)} />}
       {sheet?.kind === 'entry' && (
         <EntryForm ctx={ctx} backend={backend} draft={sheet.draft} onClose={() => setSheet(undefined)} onDelete={removeEntry}
           onSave={(entry) => { save('entries', entry); setSheet(undefined); say('Saved') }} />
       )}
       {sheet?.kind === 'account' && <AccountSheet backend={backend} changePin={() => { setSheet(undefined); changePin() }} team={team} say={say} onClose={() => setSheet(undefined)} />}
       {sheet?.kind === 'job' && (
-        <JobForm ctx={ctx} job={sheet.job} onClose={() => setSheet(undefined)} onDelete={removeJob}
+        <JobForm ctx={ctx} job={sheet.job} date={sheet.date} onClose={() => setSheet(undefined)} onDelete={removeJob}
           onSave={(j) => { save('jobs', j); setSheet(undefined); setTab('Catering'); setJobId(j.id); say('Saved') }} />
       )}
       {toast && (

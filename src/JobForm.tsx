@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Ctx } from './App'
+import { busyText } from './calendar'
 import { newId } from './data/backend'
 import { packageLine, packagePrice } from './messages'
 import { moneyInput, parseMoney } from './money'
@@ -7,11 +8,11 @@ import { DateInput } from './platform/DateInput'
 import { JOB_STATUSES, type Job } from './types'
 import { Btn, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
 
-export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
-  ctx: Ctx; job?: Job; onClose: () => void; onSave: (j: Job) => void; onDelete: (j: Job) => void
+export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
+  ctx: Ctx; job?: Job; date?: string; onClose: () => void; onSave: (j: Job) => void; onDelete: (j: Job) => void
 }) {
   const [f, setF] = useState({
-    client: job?.client ?? '', phone: job?.phone ?? '', email: job?.email ?? '', includes: job?.includes ?? '', date: job?.date ?? '', time: job?.time ?? '', place: job?.place ?? '',
+    client: job?.client ?? '', phone: job?.phone ?? '', email: job?.email ?? '', includes: job?.includes ?? '', date: job?.date ?? date ?? '', time: job?.time ?? '', place: job?.place ?? '',
     guests: job?.guests ? String(job.guests) : '', requests: job?.requests ?? '', price: moneyInput(job?.price ?? 0),
     hours: job ? String(Math.floor(job.prepMinutes / 60)) : '', minutes: job ? String(job.prepMinutes % 60) : '',
   })
@@ -35,6 +36,7 @@ export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
   // The price follows the guests until someone types their own price.
   const setGuests = (guests: string) =>
     setF({ ...f, guests, price: pack && (!f.price || f.price === priceFor(packId, f.guests)) ? priceFor(packId, guests) : f.price })
+  const busy = f.date ? busyText(f.date, ctx.rows, job?.id) : ''
   const hasMoney = job && ctx.rows.entries.some((e) => e.jobId === job.id)
 
   const submit = () => {
@@ -60,6 +62,7 @@ export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
         <Labeled label="Event day" style={s.half}><DateInput id="date" label="Event day" value={f.date} onChange={set('date')} /></Labeled>
         <Labeled label="Time" style={s.half}><DateInput id="time" label="Time" mode="time" value={f.time} onChange={set('time')} /></Labeled>
       </Two>
+      {busy !== '' && <T tone="warn" role="status">{busy} You can still save.</T>}
       {(packs.length > 0 || packId !== '') && (
         <Select id="package" label="Package" value={packId} onPick={pickPack}
           options={[{ value: '', name: 'No package' }, ...(packId && !pack ? [{ value: packId, name: packName ?? '' }] : []), ...packs.map((p) => ({ value: p.id, name: `${p.name}, ${packageLine(p)}` }))]} />

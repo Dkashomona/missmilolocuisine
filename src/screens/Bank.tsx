@@ -6,21 +6,27 @@ import { checkTotal, compareMoney, newestCheck, type Comparison } from '../bank'
 import { fromDay, niceDay } from '../dates'
 import { dollars } from '../money'
 import { salesByMethod } from '../reports'
-import { PLACES, type Check, type Move, type Place } from '../types'
-import { Btn, Card, Fold, Head, Row, s, Select, T, Two } from '../ui'
+import { PLACES, type Check, type Entry, type Move, type Place } from '../types'
+import { Btn, Card, Fold, Head, Open, Row, s, Select, Sheet, T, Two } from '../ui'
 
 const day = (d: string) => fromDay(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${dollars(Math.abs(n))}`
 
 /** What should be there, what is there, and what explains the difference. Admin only. */
-export function Bank({ rows, today, save, drop }: Ctx) {
-  const [open, setOpen] = useState<{ check?: Check } | { move?: Move }>()
+export function Bank({ rows, today, save, drop, openList }: Ctx) {
+  const [open, setOpen] = useState<{ check?: Check } | { move?: Move } | { reason: string }>()
   const [from, setFrom] = useState('')
   const c = compareMoney(rows.entries, rows.moves, rows.checks, from)
   const checks = [...rows.checks].sort(newestCheck)
   const close = () => setOpen(undefined)
+  const used = new Set(c?.entries.map((e) => e.id))
+  const show = (title: string, kind?: Entry['kind']) => () => openList({ title, pick: (e) => used.has(e.id) && (!kind || e.kind === kind) })
   const older = c ? checks.filter((x) => x.date < c.latest.date) : []
 
+  const moveRows = (list: Move[]) => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).map((m, i) => (
+    <Row key={m.id} first={!i} title={m.reason} detail={[niceDay(m.date, today), m.note].filter(Boolean).join(' · ')} onPress={() => setOpen({ move: m })}
+      right={<T num tone={m.dir === 'in' ? 'good' : undefined}>{signed(m.dir === 'in' ? m.amount : -m.amount)}</T>} />
+  ))
   return (
     <>
       <Head><T h1>Bank check</T><Btn gold onPress={() => setOpen({ check: undefined })}>Count money</Btn></Head>
@@ -30,7 +36,7 @@ export function Bank({ rows, today, save, drop }: Ctx) {
         </Card>
       ) : (
         <>
-          <Result c={c} today={today} />
+          <Result c={c} today={today} onMade={show('What Miss Milolo made')} onCount={() => setOpen({ check: c.latest })} />
           <Two>
             <Btn style={s.half} onPress={() => setOpen({ move: undefined })}>Say where it went</Btn>
           </Two>
@@ -39,9 +45,9 @@ export function Bank({ rows, today, save, drop }: Ctx) {
           )}
           <Fold title="How this adds up">
             <Sum first name={c.opening ? `Counted on ${day(c.opening.date)}` : 'Started with (no earlier count)'} value={dollars(c.opening ? checkTotal(c.opening) : 0)} />
-            <Sum name="Sold" value={signed(c.made.sold)} />
-            <Sum name="Spent" value={signed(-c.made.spent)} />
-            {c.moved.map(([reason, n]) => <Sum key={reason} name={reason} value={signed(n)} />)}
+            <Sum name="Sold" value={signed(c.made.sold)} onPress={show('Sold', 'sale')} />
+            <Sum name="Spent" value={signed(-c.made.spent)} onPress={show('Spent', 'expense')} />
+            {c.moved.map(([reason, n]) => <Sum key={reason} name={reason} value={signed(n)} onPress={() => setOpen({ reason })} />)}
             <Sum bold name="Should be there" value={dollars(c.expected)} />
             {(Object.keys(PLACES) as Place[]).filter((p) => c.latest[p] > 0 || p === 'bank').map((p) => <Sum key={p} name={PLACES[p]} value={dollars(c.latest[p])} />)}
             <Sum bold name={`Really there, ${c.latest.date === today ? 'today' : day(c.latest.date)}`} value={dollars(c.found)} />
@@ -51,10 +57,7 @@ export function Bank({ rows, today, save, drop }: Ctx) {
       )}
       {rows.moves.length > 0 && (
         <Fold title="Where money went" note={String(rows.moves.length)} closed>
-          {[...rows.moves].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).map((m, i) => (
-            <Row key={m.id} first={!i} title={m.reason} detail={[niceDay(m.date, today), m.note].filter(Boolean).join(' · ')} onPress={() => setOpen({ move: m })}
-              right={<T num tone={m.dir === 'in' ? 'good' : undefined}>{signed(m.dir === 'in' ? m.amount : -m.amount)}</T>} />
-          ))}
+          {moveRows(rows.moves)}
         </Fold>
       )}
       {checks.length > 0 && (
@@ -63,6 +66,9 @@ export function Bank({ rows, today, save, drop }: Ctx) {
             <Row key={x.id} first={!i} title={day(x.date)} detail={`${dollars(x.bank)} in the bank`} onPress={() => setOpen({ check: x })} right={<T num>{dollars(checkTotal(x))}</T>} />
           ))}
         </Fold>
+      )}
+      {open && 'reason' in open && c && (
+        <Sheet title={open.reason} onClose={close}><View>{moveRows(c.moves.filter((m) => m.reason === open.reason))}</View></Sheet>
       )}
       {open && 'check' in open && (
         <CheckForm check={open.check} today={today} onClose={close} onSave={(x) => { save('checks', x); close() }} onDelete={(x) => { drop('checks', x); close() }} />
@@ -74,13 +80,13 @@ export function Bank({ rows, today, save, drop }: Ctx) {
   )
 }
 
-const Sum = ({ name, value, bold, first }: { name: string; value: string; bold?: boolean; first?: boolean }) => (
-  <View style={[s.between, !first && s.above, { paddingTop: first ? 0 : 8 }]}>
-    <T bold={bold} style={{ flex: 1 }}>{name}</T><T num style={!bold && { fontWeight: '500' }}>{value}</T>
-  </View>
+const Sum = ({ name, value, bold, first, onPress }: { name: string; value: string; bold?: boolean; first?: boolean; onPress?: () => void }) => (
+  <Open label={`${name}, ${value}`} onPress={onPress} style={[s.between, !first && s.above, { paddingTop: first ? 0 : 8 }]}>
+    <T bold={bold} style={{ flex: 1 }}>{name}{onPress && <T tone="gold"> ›</T>}</T><T num style={!bold && { fontWeight: '500' }}>{value}</T>
+  </Open>
 )
 
-function Result({ c, today }: { c: Comparison; today: string }) {
+function Result({ c, today, onMade, onCount }: { c: Comparison; today: string; onMade: () => void; onCount: () => void }) {
   const since = c.opening ? `since ${day(c.opening.date)}` : 'from everything typed in'
   const title = c.missing > 0 ? 'Missing' : c.missing < 0 ? 'More than expected' : 'Nothing is missing'
   return (
@@ -91,19 +97,19 @@ function Result({ c, today }: { c: Comparison; today: string }) {
         <T small tone="muted">Counted {c.latest.date === today ? 'today' : day(c.latest.date)}</T>
       </View>
       <Two>
-        <Fact name={`Miss Milolo made ${since}`} value={`${c.made.gain < 0 ? '−' : ''}${dollars(Math.abs(c.made.gain))}`} />
-        <Fact name="In the bank" value={dollars(c.latest.bank)} />
+        <Fact name={`Miss Milolo made ${since}`} value={`${c.made.gain < 0 ? '−' : ''}${dollars(Math.abs(c.made.gain))}`} onPress={onMade} />
+        <Fact name="In the bank" value={dollars(c.latest.bank)} onPress={onCount} />
       </Two>
       <Two>
         <Fact name="Should be there in all" value={`${c.expected < 0 ? '−' : ''}${dollars(Math.abs(c.expected))}`} />
-        <Fact name="Really there, with cash and apps" value={dollars(c.found)} />
+        <Fact name="Really there, with cash and apps" value={dollars(c.found)} onPress={onCount} />
       </Two>
       <Clues c={c} />
     </Card>
   )
 }
-const Fact = ({ name, value }: { name: string; value: string }) => (
-  <View style={[s.half, { justifyContent: 'space-between' }]}><T small tone="muted">{name}</T><T num>{value}</T></View>
+const Fact = ({ name, value, onPress }: { name: string; value: string; onPress?: () => void }) => (
+  <Open label={`${name}, ${value}`} onPress={onPress} style={[s.half, { justifyContent: 'space-between' }]}><T small tone="muted">{name}{onPress && <T small tone="gold"> ›</T>}</T><T num>{value}</T></Open>
 )
 
 /** The records cannot say who took money, so these are only places to look. */

@@ -3,7 +3,8 @@ import { Pressable, View } from 'react-native'
 import type { Ctx } from '../App'
 import { lastUnits, unitName, UNITS, type Unit } from '../dates'
 import { dollars } from '../money'
-import { between, salesByMethod, spendingBy, totals, type Totals } from '../reports'
+import { between, inside, salesByMethod, spendingBy, totals, type Totals } from '../reports'
+import type { Entry } from '../types'
 import { Bars, Btn, Card, Facts, Fold, Head, Row, Segments, T } from '../ui'
 import { Bank } from './Bank'
 
@@ -25,7 +26,7 @@ export function Reports(ctx: Ctx) {
   )
 }
 
-function Evolution({ rows, today }: Ctx) {
+function Evolution({ rows, today, openList }: Ctx) {
   const [side, setSide] = useState<(typeof SIDES)[number]>('All')
   const [unit, setUnit] = useState<Unit>('Week')
   const [back, setBack] = useState(0)
@@ -39,6 +40,9 @@ function Evolution({ rows, today }: Ctx) {
   const last = units[at - 1] ?? before
   const oldest = mine.reduce((min, e) => (e.date < min ? e.date : min), today)
   const store = new Map(rows.stores.map((x) => [x.id, x.name]))
+  const storeName = (e: Entry) => (e.storeId && store.get(e.storeId)) || 'No store'
+  const show = (title: string, pick: (e: Entry) => boolean, range = now.range) =>
+    openList({ title: `${title}, ${unitName(unit, range)}`, pick: (e) => inside(e, range) && (side === 'All' || e.side === (side === 'Catering' ? 'catering' : 'truck')) && pick(e) })
   const move = (n: number) => { setBack(back + n); setPicked(undefined) }
 
   return (
@@ -60,24 +64,24 @@ function Evolution({ rows, today }: Ctx) {
       <Card title={unitName(unit, now.range)}>
         <Facts rows={[
           { name: now.gain < 0 ? 'Loss' : 'Gain', value: dollars(Math.abs(now.gain)), tone: now.gain < 0 ? 'danger' : 'good' },
-          { name: 'Sold', value: dollars(now.sold) },
-          { name: 'Spent', value: dollars(now.spent) },
-          { name: `${BEFORE[unit]}, gain`, value: gainOf(last) },
+          { name: 'Sold', value: dollars(now.sold), onPress: () => show('Sold', (e) => e.kind === 'sale') },
+          { name: 'Spent', value: dollars(now.spent), onPress: () => show('Spent', (e) => e.kind === 'expense') },
+          { name: `${BEFORE[unit]}, gain`, value: gainOf(last), onPress: () => show(side, () => true, last.range) },
         ]} />
         {now.range[1] >= today && unit !== 'Day' && <T small tone="muted">This {unit === '3 months' ? 'period' : unit.toLowerCase()} is not over yet.</T>}
       </Card>
       <Fold title="How customers paid">
-        {now.sold ? <Bars rows={salesByMethod(now.entries)} format={dollars} /> : <T tone="muted">No sales in this time.</T>}
+        {now.sold ? <Bars rows={salesByMethod(now.entries)} format={dollars} onOpen={(m) => show(`${m} sales`, (e) => e.kind === 'sale' && e.method === m)} /> : <T tone="muted">No sales in this time.</T>}
       </Fold>
       <Fold title="What the money was spent on">
-        {now.spent ? <Bars rows={spendingBy(now.entries, (e) => e.category ?? 'Other')} format={dollars} /> : <T tone="muted">Nothing spent in this time.</T>}
+        {now.spent ? <Bars rows={spendingBy(now.entries, (e) => e.category ?? 'Other')} format={dollars} onOpen={(c) => show(c, (e) => e.kind === 'expense' && (e.category ?? 'Other') === c)} /> : <T tone="muted">Nothing spent in this time.</T>}
       </Fold>
       <Fold title="Where it was spent" closed>
-        {now.spent ? <Bars rows={spendingBy(now.entries, (e) => (e.storeId && store.get(e.storeId)) || 'No store')} format={dollars} /> : <T tone="muted">Nothing spent in this time.</T>}
+        {now.spent ? <Bars rows={spendingBy(now.entries, storeName)} format={dollars} onOpen={(n) => show(n, (e) => e.kind === 'expense' && storeName(e) === n)} /> : <T tone="muted">Nothing spent in this time.</T>}
       </Fold>
       <Fold title="All the numbers" closed>
         {[...units].reverse().map((u, i) => (
-          <Row key={u.range[0]} first={!i} title={unitName(unit, u.range)} detail={`Sold ${dollars(u.sold)} · Spent ${dollars(u.spent)}`}
+          <Row key={u.range[0]} first={!i} title={unitName(unit, u.range)} onPress={() => show(side, () => true, u.range)} detail={`Sold ${dollars(u.sold)} · Spent ${dollars(u.spent)}`}
             right={<T num tone={u.gain < 0 ? 'danger' : undefined}>{gainOf(u)}</T>} />
         ))}
       </Fold>

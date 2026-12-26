@@ -5,7 +5,7 @@ import { newId } from '../data/backend'
 import { addDays, niceDay, niceMinutes, niceTime, prepStart } from '../dates'
 import { dollars } from '../money'
 import { jobMoney } from '../reports'
-import type { Job } from '../types'
+import type { Entry, Job } from '../types'
 import { DateInput } from '../platform/DateInput'
 import { Btn, Card, Check, Facts, Field, Fold, Head, Pill, s, T, Two } from '../ui'
 import { SendSheet } from '../SendSheet'
@@ -15,6 +15,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
   const { rows, today, save, openEntry, openJob } = ctx
   const m = jobMoney(job, rows.entries)
   const entries = rows.entries.filter((e) => e.jobId === job.id)
+  const show = (title: string, kind: Entry['kind']) => () => ctx.openList({ title, pick: (e) => e.jobId === job.id && e.kind === kind })
   const start = job.time && job.prepMinutes ? prepStart(job.date, job.time, job.prepMinutes) : undefined
   const [send, setSend] = useState<'quote' | 'receipt'>()
   const [text, setText] = useState('')
@@ -45,8 +46,8 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
       <Card title="Money">
         <Facts rows={[
           { name: m.gain < 0 ? 'Loss so far' : 'Gain so far', value: dollars(Math.abs(m.gain)), tone: m.gain < 0 ? 'danger' : 'good' },
-          { name: 'Received', value: dollars(m.sold) },
-          { name: 'Spent', value: dollars(m.spent) },
+          { name: 'Received', value: dollars(m.sold), onPress: show(`Received from ${job.client}`, 'sale') },
+          { name: 'Spent', value: dollars(m.spent), onPress: show(`Spent for ${job.client}`, 'expense') },
           { name: 'Agreed price', value: job.price ? dollars(job.price) : 'Not set' },
           ...(m.owed > 0 ? [{ name: 'Still to receive', value: dollars(m.owed), tone: 'warn' as const }] : []),
         ]} />

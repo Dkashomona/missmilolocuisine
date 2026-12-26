@@ -12,8 +12,8 @@ export function totals(entries: Entry[]): Totals {
   return { sold, spent, gain: sold - spent }
 }
 
-export const between = (entries: Entry[], [from, to]: [string, string]) =>
-  entries.filter((e) => e.date >= from && e.date <= to)
+export const inside = (e: { date: string }, [from, to]: [string, string]) => e.date >= from && e.date <= to
+export const between = (entries: Entry[], range: [string, string]) => entries.filter((e) => inside(e, range))
 
 export function salesByMethod(entries: Entry[]): [Method, number][] {
   const sums = new Map<Method, number>()

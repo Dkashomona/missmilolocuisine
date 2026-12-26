@@ -94,7 +94,14 @@ export interface Move {
   createdAt: number
 }
 
+/** A day we cannot cater. The id is the date, so a day is never listed twice. */
+export interface DayOff {
+  id: string
+  note?: string
+}
+
 export interface Collections {
+  daysOff: DayOff
   packages: Package
   checks: Check
   moves: Move

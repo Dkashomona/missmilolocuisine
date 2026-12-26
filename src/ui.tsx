@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import {
   Image, ImageBackground, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
@@ -187,13 +187,21 @@ export function Check({ first, checked, title, detail, late, onChange }: {
   )
 }
 
-export const Facts = ({ rows }: { rows: { name: string; value: string; tone?: Tone }[] }) => (
+/** Something that shows more when it is tapped. Without onPress it is only shown. */
+export const Open = ({ label, onPress, style, children }: { label: string; onPress?: () => void; style?: StyleProp<ViewStyle>; children: ReactNode }) =>
+  onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [{ minHeight: 44, opacity: pressed ? 0.6 : 1 }, style]}>{children}</Pressable>
+  ) : (
+    <View style={style}>{children}</View>
+  )
+
+export const Facts = ({ rows }: { rows: { name: string; value: string; tone?: Tone; onPress?: () => void }[] }) => (
   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
     {rows.map((r) => (
-      <View key={r.name} style={{ flexGrow: 1, flexBasis: 130 }}>
-        <T small tone="muted">{r.name}</T>
+      <Open key={r.name} label={`${r.name}, ${r.value}`} onPress={r.onPress} style={{ flexGrow: 1, flexBasis: 130 }}>
+        <T small tone="muted">{r.name}{r.onPress && <T small tone="gold"> ›</T>}</T>
         <T num tone={r.tone}>{r.value}</T>
-      </View>
+      </Open>
     ))}
   </View>
 )
@@ -201,11 +209,27 @@ export const Facts = ({ rows }: { rows: { name: string; value: string; tone?: To
 /** Set while the PIN lock is up, so an open form hides under it without losing what was typed. */
 export const Locked = createContext(false)
 
+/** iPhones refuse to open a sheet while another one is still closing. */
+let closedAt = 0
+function useTurn() {
+  const [ready, setReady] = useState(Platform.OS !== 'ios')
+  useEffect(() => {
+    const wait = Platform.OS === 'ios' && Date.now() - closedAt < 500 ? 450 : 0
+    const timer = setTimeout(() => setReady(true), wait)
+    return () => {
+      clearTimeout(timer)
+      closedAt = Date.now()
+    }
+  }, [])
+  return ready
+}
+
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const safe = useSafeAreaInsets()
   const locked = useContext(Locked)
+  const ready = useTurn()
   return (
-    <Modal visible={!locked} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={ready && !locked} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: '#0009', paddingTop: 24 + safe.top }}>
         <View accessibilityLabel={title} style={s.sheet}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, padding: 16, paddingBottom: 16 + safe.bottom }}>
@@ -280,17 +304,17 @@ export function Segments<V extends string>({ options, value, onPick, label, smal
   )
 }
 
-export function Bars({ rows, format }: { rows: [string, number][]; format: (n: number) => string }) {
+export function Bars<N extends string>({ rows, format, onOpen }: { rows: [N, number][]; format: (n: number) => string; onOpen?: (name: N) => void }) {
   const max = Math.max(...rows.map((r) => r[1]), 1)
   return (
     <View style={{ gap: 10 }}>
       {rows.map(([name, n]) => (
-        <View key={name} style={{ gap: 4 }}>
-          <Head><T>{name}</T><T num>{format(n)}</T></Head>
+        <Open key={name} label={`${name}, ${format(n)}`} onPress={onOpen && (() => onOpen(name))} style={{ gap: 4 }}>
+          <Head><T>{name}{onOpen && <T tone="gold"> ›</T>}</T><T num>{format(n)}</T></Head>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: color.dark, overflow: 'hidden' }}>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: color.gold, width: `${(n / max) * 100}%` }} />
           </View>
-        </View>
+        </Open>
       ))}
     </View>
   )

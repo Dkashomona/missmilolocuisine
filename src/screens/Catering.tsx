@@ -4,11 +4,13 @@ import { niceDay } from '../dates'
 import { dollars } from '../money'
 import { jobMoney } from '../reports'
 import { packageLine } from '../messages'
+import { Calendar } from './Calendar'
 import { PackageForm } from '../PackageForm'
 import type { Job, Package } from '../types'
 import { Btn, Card, Fold, Head, Row, T } from '../ui'
 
-export function Catering({ rows, today, admin, save, drop, openJob, goJob }: Ctx) {
+export function Catering(ctx: Ctx) {
+  const { rows, today, admin, save, drop, openJob, goJob } = ctx
   const [pack, setPack] = useState<Package | 'new'>()
   const close = () => setPack(undefined)
   const coming = rows.jobs.filter((j) => j.date >= today && j.status !== 'Cancelled' && j.status !== 'Done').sort((a, b) => a.date.localeCompare(b.date))
@@ -27,6 +29,7 @@ export function Catering({ rows, today, admin, save, drop, openJob, goJob }: Ctx
     <>
       <Head><T h1>Catering</T><Btn gold onPress={() => openJob()}>New job</Btn></Head>
       {!rows.jobs.length && <Card title="No catering jobs yet"><T tone="muted">Add one with the guests, what they asked for, and the prep time.</T></Card>}
+      <Calendar {...ctx} />
       {coming.length > 0 && <Fold title="Coming up" note={String(coming.length)}>{list(coming)}</Fold>}
       {rest.length > 0 && <Fold title="Past and cancelled" note={String(rest.length)} closed>{list(rest)}</Fold>}
       <Fold title="Packages" note={String(rows.packages.length)}>

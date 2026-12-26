@@ -7,7 +7,7 @@ import { storeSpending } from '../reports'
 import type { Store } from '../types'
 import { Btn, Card, Field, Fold, Head, Row, s, Sheet, T, Two } from '../ui'
 
-export function Stores({ rows, today, admin, save }: Ctx) {
+export function Stores({ rows, today, admin, save, openList }: Ctx) {
   const [open, setOpen] = useState<Store | 'new'>()
   const list = rows.stores
     .map((store) => ({ store, ...storeSpending(store.id, rows.entries) }))
@@ -18,7 +18,10 @@ export function Stores({ rows, today, admin, save }: Ctx) {
       {list.length ? (
         <Fold title="Your stores" note={String(list.length)}>
           {list.map(({ store, spent, visits, last }, i) => (
-            <Row key={store.id} first={!i} faded={!store.active} title={store.name} onPress={admin ? () => setOpen(store) : undefined}
+            <Row key={store.id} first={!i} faded={!store.active} title={store.name} onPress={() => openList({
+                title: store.name, pick: (e) => e.storeId === store.id && e.kind === 'expense', empty: 'No purchases yet.',
+                action: admin ? { name: 'Change store', run: () => setOpen(store) } : undefined,
+              })}
               detail={[!store.active && 'Hidden', store.place, visits ? `${visits} ${visits === 1 ? 'purchase' : 'purchases'}, last ${niceDay(last, today)}` : 'No purchases yet'].filter(Boolean).join(' · ')}
               right={<T num>{dollars(spent)}</T>} />
           ))}

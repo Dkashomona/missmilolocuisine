@@ -1,5 +1,5 @@
 import { addDays, toDay } from '../dates'
-import type { Check, CollectionName, Collections, Entry, Job, Move, Package, Store } from '../types'
+import type { Check, CollectionName, Collections, DayOff, Entry, Job, Move, Package, Store } from '../types'
 import type { Backend, Member, Person, Rows, Team } from './backend'
 
 function sampleRows(): Rows {
@@ -71,7 +71,8 @@ function sampleRows(): Rows {
     { id: 'm1', dir: 'out', date: day(-2), amount: 5300, reason: 'App fees', note: 'Square', createdAt: 1 },
     { id: 'm2', dir: 'out', date: day(-1), amount: 10000, reason: 'Taken for home', createdAt: 2 },
   ]
-  return { stores, jobs, entries, packages, checks, moves }
+  const daysOff: DayOff[] = [{ id: day(6), note: 'Food truck at the market' }]
+  return { stores, jobs, entries, daysOff, packages, checks, moves }
 }
 
 function sampleTeam(): Team {

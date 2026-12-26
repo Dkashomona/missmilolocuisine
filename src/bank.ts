@@ -10,6 +10,8 @@ export interface Comparison {
   opening?: Check
   entries: Entry[]
   made: Totals
+  /** The moves that count between the two days. */
+  moves: Move[]
   moved: [string, number][]
   expected: number
   found: number
@@ -26,10 +28,11 @@ export function compareMoney(entries: Entry[], moves: Move[], checks: Check[], o
   const inside = (x: { date: string }) => x.date <= latest.date && (!opening || x.date > opening.date)
   const used = entries.filter(inside)
   const made = totals(used)
+  const counted = moves.filter(inside)
   const sums = new Map<string, number>()
-  for (const m of moves.filter(inside)) sums.set(m.reason, (sums.get(m.reason) ?? 0) + (m.dir === 'in' ? m.amount : -m.amount))
+  for (const m of counted) sums.set(m.reason, (sums.get(m.reason) ?? 0) + (m.dir === 'in' ? m.amount : -m.amount))
   const moved = [...sums]
   const expected = (opening ? checkTotal(opening) : 0) + made.gain + moved.reduce((sum, [, n]) => sum + n, 0)
   const found = checkTotal(latest)
-  return { latest, opening, entries: used, made, moved, expected, found, missing: expected - found }
+  return { latest, opening, entries: used, made, moves: counted, moved, expected, found, missing: expected - found }
 }
