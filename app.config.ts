@@ -25,7 +25,6 @@ const config: ExpoConfig = {
   web: { favicon: './assets/favicon.png', output: 'single', bundler: 'metro' },
   plugins: [
     'expo-secure-store',
-    '@react-native-community/datetimepicker',
     ['expo-image-picker', {
       photosPermission: 'Choose receipt photos to keep with your expenses.',
       cameraPermission: 'Take receipt photos to keep with your expenses.',

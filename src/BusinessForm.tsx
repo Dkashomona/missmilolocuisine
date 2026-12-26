@@ -21,8 +21,8 @@ export function BusinessForm({ business, onClose, onSave }: { business?: Busines
   }
   return (
     <Sheet title="Business details and tax" onClose={onClose}>
-      <Field id="our-tax" label="Sales tax for catering, %. Leave empty for no tax" inputMode="decimal" value={f.tax} onChangeText={set('tax')} />
-      <T small tone="muted">The tax is added on top of the price of new jobs. You can turn it off for one job. Old jobs stay as they are.</T>
+      <Field id="our-tax" label="Your usual sales tax for catering, %" inputMode="decimal" value={f.tax} onChangeText={set('tax')} />
+      <T small tone="muted">New jobs start with this tax. You can change it or turn it off in each job. Leave it empty for no tax.</T>
       <T small tone="muted">Customers see the rest on every quote, invoice and receipt. Leave out what you don't want to show.</T>
       <Field id="our-phone" label="Business phone" inputMode="tel" value={f.phone} onChangeText={set('phone')} />
       <Field id="our-email" label="Business email" inputMode="email" autoCapitalize="none" value={f.email} onChangeText={set('email')} />

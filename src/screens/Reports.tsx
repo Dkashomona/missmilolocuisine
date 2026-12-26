@@ -23,7 +23,7 @@ export function Reports({ bank, ...ctx }: Ctx & { bank: boolean }) {
   return (
     <>
       {ctx.admin && <Segments label="Page" options={['Reports', 'Bank check']} value={page} onPick={setPage} />}
-      {ctx.admin && page === 'Bank check' ? <Bank {...ctx} /> : <Evolution {...ctx} />}
+      {ctx.admin && page === 'Bank check' ? <Bank {...ctx} start={bank} /> : <Evolution {...ctx} />}
     </>
   )
 }

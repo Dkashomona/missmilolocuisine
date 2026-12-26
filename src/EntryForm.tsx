@@ -4,7 +4,7 @@ import type { Ctx } from './App'
 import { newId, type Backend } from './data/backend'
 import { moneyInput, parseMoney } from './money'
 import { getPhoto } from './photo'
-import { DateInput } from './platform/DateInput'
+import { DateInput } from './DateInput'
 import { CATEGORIES, EXPENSE_METHODS, SALE_METHODS, type Entry, type Kind, type Method, type Side } from './types'
 import { Btn, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
 

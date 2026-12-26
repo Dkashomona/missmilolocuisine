@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { Ctx } from '../App'
-import { addMonths, dayInfo, monthWeeks, type DayState } from '../calendar'
-import { fromDay, niceTime, unitName } from '../dates'
-import { Btn, color, Field, Fold, Head, Pill, Row, s, Sheet, T } from '../ui'
+import { dayInfo, type DayState } from '../calendar'
+import { fromDay, niceTime } from '../dates'
+import { MonthGrid } from '../MonthGrid'
+import { Btn, color, Field, Fold, Pill, Row, s, Sheet, T } from '../ui'
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const LOOK: Record<DayState, { backgroundColor: string; borderColor: string; ink: string }> = {
   Free: { backgroundColor: color.dark, borderColor: 'transparent', ink: color.text },
   Asking: { backgroundColor: color.dark, borderColor: color.gold, ink: color.text },
@@ -21,24 +21,11 @@ export function Calendar(ctx: Ctx) {
   const { today } = ctx
   const [month, setMonth] = useState(lastMonth ?? `${today.slice(0, 7)}-01`)
   const [day, setDay] = useState<string>()
-  const go = (n: number) => { lastMonth = addMonths(month, n); setMonth(lastMonth) }
   return (
     <Fold title="Calendar">
-      <Head>
-        <Btn label="Month before" onPress={() => go(-1)}>‹</Btn>
-        <T bold aria-live="polite">{unitName('Month', [month, month])}</T>
-        <Btn label="Next month" onPress={() => go(1)}>›</Btn>
-      </Head>
-      <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-          {WEEKDAYS.map((w) => <T key={w} center tone="muted" style={{ flex: 1, fontSize: 12, lineHeight: 16 }}>{w}</T>)}
-        </View>
-        {monthWeeks(month).map((week, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 4 }}>
-            {week.map((d, k) => (d ? <Day key={d} day={d} {...ctx} onPress={() => setDay(d)} /> : <View key={k} style={{ flex: 1 }} />))}
-          </View>
-        ))}
-      </View>
+      <MonthGrid month={month} onMonth={(first) => { lastMonth = first; setMonth(first) }}>
+        {(d) => <Day day={d} {...ctx} onPress={() => setDay(d)} />}
+      </MonthGrid>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 }}>
         {STATES.map((state) => (
           <View key={state} style={s.line}>
@@ -60,7 +47,7 @@ function Day({ day, rows, today, onPress }: Ctx & { day: string; onPress: () => 
   const name = fromDay(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${state}${jobs.length > 1 ? `, ${jobs.length} jobs` : ''}`} onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: look.backgroundColor, borderColor: look.borderColor, opacity: pressed ? 0.6 : day < today ? 0.5 : 1 })}>
+      style={({ pressed }) => ({ height: 46, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: look.backgroundColor, borderColor: look.borderColor, opacity: pressed ? 0.6 : day < today ? 0.5 : 1 })}>
       <T bold style={{ color: look.ink, lineHeight: 19, textDecorationLine: day === today ? 'underline' : 'none' }}>{Number(day.slice(8))}</T>
       {(jobs.length > 1 || state === 'Not available') && <T style={{ color: look.ink, fontSize: 12, lineHeight: 14 }}>{state === 'Not available' ? '✕' : `${jobs.length} jobs`}</T>}
     </Pressable>

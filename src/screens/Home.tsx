@@ -107,7 +107,7 @@ const Holding = ({ count, today, onPress }: { count?: MoneyCount; today: string;
           </View>
         ))}
       </Two>
-      <T small tone="muted">{count ? `Counted ${lower(niceDay(count.date, today))}` : 'Count your money to see it here'}<T small tone="gold"> ›</T></T>
+      <T small tone="muted">{count ? `Counted ${lower(niceDay(count.date, today))}` : 'Type your bank and cash here'}<T small tone="gold"> ›</T></T>
     </Open>
   )
 }

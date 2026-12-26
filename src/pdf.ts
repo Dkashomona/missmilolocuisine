@@ -155,7 +155,7 @@ export async function makePdf({ kind, job, entries, packages, business, today }:
     y -= 8
     const lines = wrap(job.requests, RIGHT - EDGE - 24, { size: 9.5 })
     need(28)
-    put('You asked for', EDGE + 12, y, { size: 9.5, font: bold, color: SOFT })
+    put('You also asked for', EDGE + 12, y, { size: 9.5, font: bold, color: SOFT })
     y -= 14
     for (const line of lines) { need(14); put(line, EDGE + 12, y, { size: 9.5, color: SOFT }); y -= 13 }
   }

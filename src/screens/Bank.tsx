@@ -13,8 +13,8 @@ const day = (d: string) => fromDay(d).toLocaleDateString('en-US', { month: 'shor
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${dollars(Math.abs(n))}`
 
 /** What should be there, what is there, and what explains the difference. Admin only. */
-export function Bank({ rows, today, save, drop, openList }: Ctx) {
-  const [open, setOpen] = useState<{ check?: Check } | { move?: Move } | { reason: string }>()
+export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start?: boolean }) {
+  const [open, setOpen] = useState<{ check?: Check } | { move?: Move } | { reason: string } | undefined>(start && !rows.checks.length ? { check: undefined } : undefined)
   const [from, setFrom] = useState('')
   const c = compareMoney(rows.entries, rows.moves, rows.checks, from)
   const checks = [...rows.checks].sort(newestCheck)

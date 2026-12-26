@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { newId } from './data/backend'
 import { moneyInput, parseMoney } from './money'
-import { DateInput } from './platform/DateInput'
+import { DateInput } from './DateInput'
 import { IN_REASONS, OUT_REASONS, PLACES, type Check, type Move, type Place } from './types'
 import { Btn, Chips, Field, Labeled, s, Sheet, T, Two } from './ui'
 

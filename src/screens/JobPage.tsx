@@ -7,7 +7,7 @@ import { dollars, percent } from '../money'
 import { itemsOf, type DocKind } from '../messages'
 import { jobMoney } from '../reports'
 import type { Entry, Job } from '../types'
-import { DateInput } from '../platform/DateInput'
+import { DateInput } from '../DateInput'
 import { Btn, Card, Check, Facts, Field, Fold, Head, Pill, s, T, Two } from '../ui'
 import { SendSheet } from '../SendSheet'
 import { EntryList } from './EntryList'
@@ -72,8 +72,8 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
       <Fold title="Event">
         <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
       </Fold>
-      {(job.packageName || job.includes) && <Fold title="What is included" note={job.packageName}>{job.includes ? itemsOf(job.includes).map((x, i) => <T key={i}>• {x}</T>) : <T tone="muted">Nothing written yet.</T>}</Fold>}
-      <Fold title="What they asked for"><T tone={job.requests ? undefined : 'muted'}>{job.requests ?? 'Nothing written yet.'}</T></Fold>
+      <Fold title="What they asked for" note={job.packageName}>{job.includes ? itemsOf(job.includes).map((x, i) => <T key={i}>• {x}</T>) : <T tone="muted">Nothing written yet.</T>}</Fold>
+      {job.requests && <Fold title="Other wishes"><T>{job.requests}</T></Fold>}
       <Fold title="Job reminders">
         {[...job.reminders].sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => (
           <Check key={r.id} first={!i} checked={r.done} title={r.text} detail={niceDay(r.date, today)}
