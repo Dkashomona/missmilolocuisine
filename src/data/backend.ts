@@ -3,11 +3,30 @@ import type { CollectionName, Collections } from '../types'
 export type Role = 'admin' | 'staff'
 export type Rows = { [K in CollectionName]: Collections[K][] }
 
+export interface Person {
+  email: string
+  name: string
+}
+export interface Member extends Person {
+  role: Role
+}
+
+/** Who may open the app. Only the admin gets this. */
+export interface Team {
+  watch(next: (team: { members: Member[]; asking: Person[] }) => void, fail: (e: Error) => void): () => void
+  /** Lets someone in, or changes their role. */
+  set(member: Member): Promise<void>
+  remove(email: string): Promise<void>
+  /** Clears a request without letting the person in. */
+  decline(email: string): Promise<void>
+}
+
 export interface Backend {
   /** True when nothing is kept: sample numbers only. */
   sample: boolean
   role: Role
   name: string
+  email: string
   watch<K extends CollectionName>(name: K, next: (rows: Collections[K][]) => void, fail: (e: Error) => void): () => void
   put<K extends CollectionName>(name: K, row: Collections[K]): Promise<void>
   remove(name: CollectionName, id: string): Promise<void>
@@ -15,6 +34,7 @@ export interface Backend {
   savePhoto(id: string, picture: Blob): Promise<string>
   photoUrl(path: string): Promise<string>
   removePhoto(path: string): Promise<void>
+  team?: Team
   signOut?(): Promise<void>
 }
 

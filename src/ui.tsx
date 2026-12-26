@@ -1,18 +1,31 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import face from './assets/logo-face.jpg'
+import logo from './assets/logo.jpg'
 
-/** A cooking pot drawn with the four-colour corner strokes of the Mistore logo. */
-export function Logo({ slogan }: { slogan?: boolean }) {
+/** Spelled as on the logo. */
+export const SLOGAN = 'Tolambaka kaka'
+
+export function Logo() {
   return (
     <div className="logo">
-      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M13 10V8a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v2" stroke="currentColor" />
-        <path d="M17 13H7v7" stroke="#34b86b" />
-        <path d="M22 13h7v7" stroke="#e2367f" />
-        <path d="M7 24v2a5 5 0 0 0 5 5h5" stroke="#2f86dd" />
-        <path d="M29 24v2a5 5 0 0 1-5 5h-2" stroke="#f2b52b" />
-      </svg>
-      <span>Miss Milolo{slogan && <small>To lambaka kaka</small>}</span>
+      <img src={face} width="44" height="44" alt="" />
+      <span>Miss Milolo<small>{SLOGAN}</small></span>
     </div>
+  )
+}
+
+/** The card people see before the app opens. */
+export function Glass({ children }: { children: ReactNode }) {
+  return (
+    <main className="gate">
+      <div className="glass">
+        <div className="brand">
+          <img src={logo} alt="Miss Milolo Cuisine logo" />
+          <p><b>Miss Milolo Cuisine</b><span>{SLOGAN}</span></p>
+        </div>
+        {children}
+      </div>
+    </main>
   )
 }
 
@@ -70,7 +83,7 @@ export function Bars({ rows, format }: { rows: [string, number][]; format: (n: n
   )
 }
 
-/** Share of sales that was spent (pink) and kept (green). */
+/** Share of sales that was spent (gold) and kept (green). */
 export function Ring({ sold, spent }: { sold: number; spent: number }) {
   const used = sold ? Math.min(1, spent / sold) : spent ? 1 : 0
   const length = 2 * Math.PI * 46
@@ -79,11 +92,11 @@ export function Ring({ sold, spent }: { sold: number; spent: number }) {
   return (
     <svg viewBox="0 0 112 112" role="img" aria-label={none ? 'No money recorded' : sold ? `${kept}% of sales kept` : 'Only expenses so far'}>
       <g fill="none" strokeWidth="13" transform="rotate(-90 56 56)">
-        <circle cx="56" cy="56" r="46" stroke={none ? '#ffffff26' : '#5fd38d'} />
-        {used > 0 && <circle cx="56" cy="56" r="46" stroke="#ff5c9d" strokeDasharray={`${used * length} ${length}`} />}
+        <circle cx="56" cy="56" r="46" stroke={none ? '#ffffff26' : '#7ff0b8'} />
+        {used > 0 && <circle cx="56" cy="56" r="46" stroke="#f0c465" strokeDasharray={`${used * length} ${length}`} />}
       </g>
       <text x="56" y={sold ? 55 : 61} textAnchor="middle" fill="#fff" fontSize="22" fontWeight="800">{sold ? `${kept}%` : '–'}</text>
-      {sold > 0 && <text x="56" y="72" textAnchor="middle" fill="#c9c6ea" fontSize="13">kept</text>}
+      {sold > 0 && <text x="56" y="72" textAnchor="middle" fill="#cfe3e4" fontSize="13">kept</text>}
     </svg>
   )
 }

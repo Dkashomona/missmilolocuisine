@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { type Backend, type Rows } from './data/backend'
+import { AccountSheet, type TeamList } from './AccountSheet'
+import type { Backend, Rows } from './data/backend'
 import { toDay } from './dates'
 import { EntryForm, type EntryDraft } from './EntryForm'
 import { JobForm } from './JobForm'
@@ -9,11 +10,11 @@ import { JobPage } from './screens/JobPage'
 import { Stores } from './screens/Stores'
 import { Truck } from './screens/Truck'
 import type { CollectionName, Collections, Entry, Job } from './types'
-import { Logo } from './ui'
+import { Glass, Logo } from './ui'
 
 const TABS = ['Home', 'Catering', 'Truck', 'Stores'] as const
 type Tab = (typeof TABS)[number]
-type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job }
+type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job } | { kind: 'account' }
 
 export interface Ctx {
   rows: Rows
@@ -40,12 +41,13 @@ function useToday() {
   return today
 }
 
-export function App({ backend }: { backend: Backend }) {
+export function App({ backend, changePin }: { backend: Backend; changePin: () => void }) {
   const today = useToday()
   const [rows, setRows] = useState<Partial<Rows>>({})
   const [broken, setBroken] = useState(false)
   const [tab, setTab] = useState<Tab>('Home')
   const [jobId, setJobId] = useState<string>()
+  const [team, setTeam] = useState<TeamList>()
   const [sheet, setSheet] = useState<SheetState>()
   const [toast, setToast] = useState<{ text: string; undo?: () => void }>()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -57,6 +59,7 @@ export function App({ backend }: { backend: Backend }) {
     )
     return () => stops.forEach((stop) => stop())
   }, [backend])
+  useEffect(() => backend.team?.watch(setTeam, () => setTeam(undefined)), [backend])
   useEffect(() => { main.current?.scrollTo(0, 0) }, [tab, jobId])
 
   const say = useCallback((text: string, undo?: () => void, after?: () => void) => {
@@ -72,8 +75,8 @@ export function App({ backend }: { backend: Backend }) {
     backend.put(name, row).catch(() => say('That change was not saved. You may not have permission.'))
   }
 
-  if (broken) return <main className="gate"><Logo /><p role="alert">Your numbers could not be loaded. Close the app and open it again.</p></main>
-  if (!rows.entries || !rows.stores || !rows.jobs) return <main className="gate"><Logo /><p className="muted">Loading your numbers…</p></main>
+  if (broken) return <Glass><p role="alert">Your numbers could not be loaded. Close the app and open it again.</p></Glass>
+  if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><p className="muted">Loading your numbers…</p></Glass>
 
   const ready = rows as Rows
   const ctx: Ctx = {
@@ -100,15 +103,17 @@ export function App({ backend }: { backend: Backend }) {
     setJobId(undefined)
     say('Deleted', () => { save('jobs', job); say('Put back') })
   }
+  const asking = team?.asking.length ?? 0
   const job = ready.jobs.find((j) => j.id === jobId)
 
   return (
     <div className="shell">
       <header className="top">
-        <Logo slogan />
-        {backend.signOut
-          ? <button className="avatar" title={backend.name} aria-label="Sign out" onClick={() => backend.signOut!()}>{backend.name.charAt(0).toUpperCase()}</button>
-          : <span className="pill">Sample</span>}
+        <Logo />
+        <button className="avatar" aria-label={asking ? `Account, ${asking} waiting to join` : 'Account'} onClick={() => setSheet({ kind: 'account' })}>
+          {backend.name.charAt(0).toUpperCase()}
+          {asking > 0 && <i>{asking}</i>}
+        </button>
       </header>
       <main className="main" ref={main}>
         <div className="page">
@@ -130,6 +135,7 @@ export function App({ backend }: { backend: Backend }) {
         <EntryForm ctx={ctx} backend={backend} draft={sheet.draft} onClose={() => setSheet(undefined)} onDelete={removeEntry}
           onSave={(entry) => { save('entries', entry); setSheet(undefined); say('Saved') }} />
       )}
+      {sheet?.kind === 'account' && <AccountSheet backend={backend} changePin={changePin} team={team} say={say} onClose={() => setSheet(undefined)} />}
       {sheet?.kind === 'job' && (
         <JobForm ctx={ctx} job={sheet.job} onClose={() => setSheet(undefined)} onDelete={removeJob}
           onSave={(j) => { save('jobs', j); setSheet(undefined); setTab('Catering'); setJobId(j.id); say('Saved') }} />

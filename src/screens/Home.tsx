@@ -30,8 +30,8 @@ export function Home({ rows, today, save, openEntry, goJob }: Ctx) {
           <p className="label">{all.gain < 0 ? 'Loss' : 'Gain'} {WORDS[period]}</p>
           <p className="big num">{dollars(Math.abs(all.gain))}</p>
           <dl>
-            <div><dt style={{ '--dot': '#5fd38d' } as never}>Sold</dt><dd className="num">{dollars(all.sold)}</dd></div>
-            <div><dt style={{ '--dot': '#ff5c9d' } as never}>Spent</dt><dd className="num">{dollars(all.spent)}</dd></div>
+            <div><dt style={{ '--dot': '#7ff0b8' } as never}>Sold</dt><dd className="num">{dollars(all.sold)}</dd></div>
+            <div><dt style={{ '--dot': '#f0c465' } as never}>Spent</dt><dd className="num">{dollars(all.spent)}</dd></div>
           </dl>
         </div>
         <Ring sold={all.sold} spent={all.spent} />

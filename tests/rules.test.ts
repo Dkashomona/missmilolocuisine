@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
 import { getBytes, ref, uploadBytes } from 'firebase/storage'
 import { afterAll, beforeAll, describe, it } from 'vitest'
 
@@ -41,6 +41,41 @@ describe('who can see and change the numbers', () => {
     await assertFails(setDoc(doc(as('stranger@x.com').firestore(), 'members/stranger@x.com'), { role: 'admin' }))
     await assertFails(setDoc(doc(as('cook@x.com').firestore(), 'members/cook@x.com'), { role: 'admin' }))
     await assertSucceeds(getDoc(doc(as('cook@x.com').firestore(), 'members/cook@x.com')))
+  })
+  it('lets a new person ask once, only for themselves', async () => {
+    const ask = () => ({ name: 'New', at: serverTimestamp() })
+    const db = as('new@x.com').firestore()
+    await assertFails(setDoc(doc(as('new@x.com', false).firestore(), 'requests/new@x.com'), ask()))
+    await assertFails(setDoc(doc(db, 'requests/other@x.com'), ask()))
+    await assertFails(setDoc(doc(db, 'requests/new@x.com'), { ...ask(), role: 'admin' }))
+    await assertFails(setDoc(doc(db, 'requests/new@x.com'), { ...ask(), name: 'x'.repeat(81) }))
+    await assertSucceeds(setDoc(doc(db, 'requests/new@x.com'), ask()))
+    await assertSucceeds(getDoc(doc(db, 'requests/new@x.com')))
+    await assertFails(getDocs(collection(db, 'requests')))
+    await assertFails(getDoc(doc(db, 'entries/e')))
+    await assertFails(getDocs(collection(as('cook@x.com').firestore(), 'requests')))
+  })
+  it('lets only an admin approve, change and remove people', async () => {
+    const boss = as('boss@x.com').firestore()
+    const cook = as('cook@x.com').firestore()
+    await assertSucceeds(getDocs(collection(boss, 'requests')))
+    await assertSucceeds(getDocs(collection(boss, 'members')))
+    await assertFails(getDocs(collection(cook, 'members')))
+    await assertFails(setDoc(doc(cook, 'members/new@x.com'), { name: 'New', role: 'staff' }))
+    await assertFails(setDoc(doc(boss, 'members/new@x.com'), { name: 'New', role: 'owner' }))
+    await assertSucceeds(
+      writeBatch(boss).set(doc(boss, 'members/new@x.com'), { name: 'New', role: 'staff' }).delete(doc(boss, 'requests/new@x.com')).commit(),
+    )
+    const fresh = as('new@x.com').firestore()
+    await assertSucceeds(getDoc(doc(fresh, 'entries/e')))
+    await assertFails(setDoc(doc(fresh, 'members/new@x.com'), { name: 'New', role: 'admin' }))
+    await assertSucceeds(deleteDoc(doc(boss, 'members/new@x.com')))
+    await assertFails(getDoc(doc(fresh, 'entries/e')))
+  })
+  it('keeps an admin from locking themselves out', async () => {
+    const boss = as('boss@x.com').firestore()
+    await assertFails(deleteDoc(doc(boss, 'members/boss@x.com')))
+    await assertFails(setDoc(doc(boss, 'members/boss@x.com'), { name: 'Boss', role: 'staff' }))
   })
   it('leaves the store list to the admin', async () => {
     const store = { id: 's', name: 'Market', active: true }

@@ -1,6 +1,6 @@
 import { addDays, toDay } from '../dates'
 import type { CollectionName, Collections, Entry, Job, Store } from '../types'
-import type { Backend, Rows } from './backend'
+import type { Backend, Member, Person, Rows, Team } from './backend'
 
 function sampleRows(): Rows {
   const today = toDay(new Date())
@@ -47,6 +47,37 @@ function sampleRows(): Rows {
   return { stores, jobs, entries }
 }
 
+function sampleTeam(): Team {
+  let members: Member[] = [
+    { email: 'milolo@example.com', name: 'Milolo', role: 'admin' },
+    { email: 'cook@example.com', name: 'Sample cook', role: 'staff' },
+  ]
+  let asking: Person[] = [{ email: 'helper@example.com', name: 'Sample helper' }]
+  const listeners = new Set<() => void>()
+  const tell = () => listeners.forEach((f) => f())
+  return {
+    watch(next) {
+      const f = () => next({ members, asking })
+      listeners.add(f)
+      f()
+      return () => listeners.delete(f)
+    },
+    async set(member) {
+      members = [...members.filter((m) => m.email !== member.email), member]
+      asking = asking.filter((p) => p.email !== member.email)
+      tell()
+    },
+    async remove(email) {
+      members = members.filter((m) => m.email !== email)
+      tell()
+    },
+    async decline(email) {
+      asking = asking.filter((p) => p.email !== email)
+      tell()
+    },
+  }
+}
+
 /** Runs the whole app in memory. Used until Firebase is set up, and for the preview. */
 export function sampleBackend(): Backend {
   const rows = sampleRows()
@@ -57,6 +88,8 @@ export function sampleBackend(): Backend {
     sample: true,
     role: 'admin',
     name: 'Milolo',
+    email: 'milolo@example.com',
+    team: sampleTeam(),
     watch<K extends CollectionName>(name: K, next: (r: Collections[K][]) => void) {
       const f = () => next([...(rows[name] as Collections[K][])])
       if (!listeners.has(name)) listeners.set(name, new Set())
