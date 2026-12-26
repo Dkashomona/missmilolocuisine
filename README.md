@@ -22,7 +22,7 @@ Without Firebase settings the app shows sample numbers and keeps nothing.
 1. In the [missmilolocuisine project](https://console.firebase.google.com/project/missmilolocuisine/overview), add a Web app.
 2. Turn on **Authentication > Google**, **Firestore**, and **Storage**. Storage needs the pay-as-you-go Blaze plan. It includes free usage in us-central1, us-east1 and us-west1, so pick one of those and set a budget alert.
 3. Copy `.env.example` to `.env.local` and fill in the API key and app ID. Check that the other values match what Firebase shows.
-4. Publish: `npx firebase login`, then `npm run deploy`. This also publishes the security rules.
+4. Publish: `npx firebase login`, then `npm run deploy`. This also publishes the security rules and lets Storage read the team list, which the photo rules need.
 5. In Firestore, create a collection `members`. Add one document per person: the document ID is their Google email in lowercase, with a text field `role` set to `admin` or `staff`. Nobody else can see anything.
 
 This repository is public. Never commit receipts, exports or service account keys.
