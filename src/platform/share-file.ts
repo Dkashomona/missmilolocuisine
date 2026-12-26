@@ -1,10 +1,10 @@
 // Website. On phones, share-file.native.ts uses the phone's own share screen.
 const fileOf = (bytes: Uint8Array, name: string) => new File([bytes as Uint8Array<ArrayBuffer>], name, { type: name.endsWith('.csv') ? 'text/csv' : 'application/pdf' })
 
-/** Phones can hand a file to WhatsApp or email. Computers mostly cannot, so there it is saved first. */
-export function canShare(bytes: Uint8Array, name: string) {
-  return matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [fileOf(bytes, name)] })
-}
+/** Phones, and Chrome or Edge on Windows, can hand the file itself to WhatsApp or email. */
+export const canShare = (bytes: Uint8Array, name: string) => !!navigator.canShare?.({ files: [fileOf(bytes, name)] })
+/** On a computer the share screen may not list the app you need, so the other way stays there too. */
+export const sharesEverywhere = () => matchMedia('(pointer: coarse)').matches
 
 export async function shareFile(bytes: Uint8Array, name: string, text: string) {
   try {

@@ -9,7 +9,14 @@ const job: Job = {
 }
 const pay: Entry = { id: 'e', kind: 'sale', side: 'catering', jobId: job.id, date: '2026-12-26', amount: 100000, method: 'Cash App', createdAt: 1 }
 const input: PdfInput = { kind: 'Quote', job, entries: [pay], packages: [{ id: 'p', name: 'Pak 1', price: 2000, per: 'guest', active: true }], today: '2026-12-26' }
-const pages = async (more: Partial<PdfInput>) => (await PDFDocument.load(await makePdf({ ...input, ...more }))).getPageCount()
+const pages = async (more: Partial<PdfInput>) => {
+  const made = await makePdf({ ...input, ...more })
+  const count = (await PDFDocument.load(made.bytes)).getPageCount()
+  // What the app shows has the same pages as the file.
+  expect(made.pages.length).toBe(count)
+  expect(made.pages.every((shapes) => shapes.some((x) => x.is === 'text' && x.text === 'Thank you!'))).toBe(true)
+  return count
+}
 
 it('makes every kind, with or without details', async () => {
   for (const kind of ['Quote', 'Invoice', 'Receipt'] as const) expect(await pages({ kind })).toBe(1)

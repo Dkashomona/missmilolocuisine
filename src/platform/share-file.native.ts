@@ -12,6 +12,7 @@ const kindOf = (name: string) =>
   name.endsWith('.csv') ? { mimeType: 'text/csv', UTI: 'public.comma-separated-values-text' } : { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' }
 
 export const canShare = (_bytes: Uint8Array, _name: string) => true
+export const sharesEverywhere = () => true
 export const shareFile = (bytes: Uint8Array, name: string, _text: string) => shareAsync(fileOf(bytes, name).uri, { ...kindOf(name), dialogTitle: name })
 /** The share screen also has a way to save the file. */
 export const saveFile = (bytes: Uint8Array, name: string) => shareFile(bytes, name, '')
