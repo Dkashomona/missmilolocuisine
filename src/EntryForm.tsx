@@ -12,6 +12,8 @@ export type EntryDraft = Entry | { kind: Kind; side?: Side; jobId?: string }
 
 const TRUCK = 'truck'
 const NEW_STORE = 'new'
+/** Catering money that belongs to no single job, like trays bought for all of them. */
+const GENERAL = ''
 
 export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   ctx: Ctx; backend: Backend; draft: EntryDraft
@@ -23,7 +25,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   const [amount, setAmount] = useState(moneyInput(old?.amount ?? 0))
   const [method, setMethod] = useState<Method>(old?.method ?? methods[0])
   const [date, setDate] = useState(old?.date ?? ctx.today)
-  const [target, setTarget] = useState(draft.side === 'catering' ? draft.jobId ?? '' : TRUCK)
+  const [target, setTarget] = useState(draft.side === 'catering' ? draft.jobId ?? GENERAL : TRUCK)
   const [storeId, setStoreId] = useState(old?.storeId ?? '')
   const [storeName, setStoreName] = useState('')
   const [category, setCategory] = useState(old?.category ?? 'Food')
@@ -62,6 +64,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     const cents = parseMoney(amount)
     if (!cents) return setError('Type the amount, like 45.50')
     if (!date) return setError('Pick the day.')
+    if (kind === 'sale' && !old && target === GENERAL) return setError('Pick the job this payment is for.')
     const newName = storeName.trim()
     if (kind === 'expense' && storeId === NEW_STORE && !newName) return setError('Type the store name.')
 
@@ -87,7 +90,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     onSave({
       id, kind, date, method, amount: cents,
       side: target === TRUCK ? 'truck' : 'catering',
-      jobId: target === TRUCK ? undefined : target,
+      jobId: target === TRUCK || target === GENERAL ? undefined : target,
       storeId: kind === 'expense' ? store : undefined,
       category: kind === 'expense' ? category : undefined,
       note: note.trim() || undefined,
@@ -103,7 +106,8 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
         look={{ fontSize: 28, fontWeight: '800' }} />
       <Chips label={kind === 'sale' ? 'Paid by' : 'We paid with'} options={methods} value={method} onPick={setMethod} />
       <Labeled label="Day"><DateInput id="day" label="Day" value={date} onChange={setDate} /></Labeled>
-      <Select id="target" label="For" value={target} onPick={setTarget} options={[{ value: TRUCK, name: 'Food truck' }, ...jobs.map((j) => ({ value: j.id, name: j.client }))]} />
+      <Select id="target" label="For" value={target} onPick={setTarget} options={[{ value: TRUCK, name: 'Food truck' }, { value: GENERAL, name: kind === 'sale' && !old ? 'Pick the catering job' : 'Catering, no single job' }, ...jobs.map((j) => ({ value: j.id, name: j.client }))]} />
+      {kind === 'expense' && target === GENERAL && <T small tone="muted">Pick a job to count this in the gain of that job.</T>}
       {kind === 'expense' && (
         <>
           <Select id="store" label="Store" value={storeId} onPick={setStoreId}
