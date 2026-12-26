@@ -2,6 +2,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 export const toDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
+export const toTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+
 export const fromDay = (day: string) => {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(y, m - 1, d)

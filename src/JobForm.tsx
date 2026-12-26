@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import type { Ctx } from './App'
 import { newId } from './data/backend'
 import { moneyInput, parseMoney } from './money'
+import { DateInput } from './platform/DateInput'
 import { JOB_STATUSES, type Job } from './types'
-import { Chips, Sheet } from './ui'
+import { Btn, Chips, Field, Labeled, s, Sheet, T, Two } from './ui'
 
 export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
   ctx: Ctx; job?: Job; onClose: () => void; onSave: (j: Job) => void; onDelete: (j: Job) => void
@@ -15,12 +16,11 @@ export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
   })
   const [status, setStatus] = useState(job?.status ?? 'Asking')
   const [error, setError] = useState('')
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const set = (k: keyof typeof f) => (text: string) => setF({ ...f, [k]: text })
   const hasMoney = job && ctx.rows.entries.some((e) => e.jobId === job.id)
 
-  const submit = (ev: FormEvent) => {
-    ev.preventDefault()
-    const whole = (s: string) => (s.trim() === '' ? 0 : /^\d+$/.test(s.trim()) ? Number(s) : NaN)
+  const submit = () => {
+    const whole = (n: string) => (n.trim() === '' ? 0 : /^\d+$/.test(n.trim()) ? Number(n) : NaN)
     const price = f.price.trim() ? parseMoney(f.price) : 0
     const [guests, hours, minutes] = [whole(f.guests), whole(f.hours), whole(f.minutes)]
     if (!f.client.trim()) return setError('Type who the event is for.')
@@ -36,27 +36,29 @@ export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
 
   return (
     <Sheet title={job ? 'Change catering job' : 'New catering job'} onClose={onClose}>
-      <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
-        <label className="field">Customer or event<input id="client" value={f.client} onChange={set('client')} /></label>
-        <div className="two">
-          <label className="field">Event day<input id="date" type="date" value={f.date} onChange={set('date')} /></label>
-          <label className="field">Time<input id="time" type="time" value={f.time} onChange={set('time')} /></label>
-          <label className="field">Guests<input id="guests" inputMode="numeric" value={f.guests} onChange={set('guests')} /></label>
-          <label className="field">Agreed price, $<input id="price" inputMode="decimal" value={f.price} onChange={set('price')} /></label>
-          <label className="field">Prep hours<input id="hours" inputMode="numeric" value={f.hours} onChange={set('hours')} /></label>
-          <label className="field">Prep minutes<input id="minutes" inputMode="numeric" value={f.minutes} onChange={set('minutes')} /></label>
-        </div>
-        <label className="field">What they asked for<textarea id="requests" value={f.requests} onChange={set('requests')} /></label>
-        <label className="field">Place<input id="place" value={f.place} onChange={set('place')} /></label>
-        <label className="field">Phone<input id="phone" type="tel" value={f.phone} onChange={set('phone')} /></label>
-        <Chips label="Status" options={JOB_STATUSES} value={status} onPick={setStatus} />
-        {error && <p className="bad" role="alert">{error}</p>}
-        <div className="actions">
-          {job && !hasMoney && <button type="button" className="danger" onClick={() => onDelete(job)}>Delete</button>}
-          <button className="primary">Save</button>
-        </div>
-        {hasMoney && <p className="muted small">This job has money recorded, so it can be cancelled but not deleted.</p>}
-      </form>
+      <Field id="client" label="Customer or event" value={f.client} onChangeText={set('client')} />
+      <Two>
+        <Labeled label="Event day" style={s.half}><DateInput id="date" label="Event day" value={f.date} onChange={set('date')} /></Labeled>
+        <Labeled label="Time" style={s.half}><DateInput id="time" label="Time" mode="time" value={f.time} onChange={set('time')} /></Labeled>
+      </Two>
+      <Two>
+        <Field id="guests" label="Guests" style={s.half} inputMode="numeric" value={f.guests} onChangeText={set('guests')} />
+        <Field id="price" label="Agreed price, $" style={s.half} inputMode="decimal" value={f.price} onChangeText={set('price')} />
+      </Two>
+      <Two>
+        <Field id="hours" label="Prep hours" style={s.half} inputMode="numeric" value={f.hours} onChangeText={set('hours')} />
+        <Field id="minutes" label="Prep minutes" style={s.half} inputMode="numeric" value={f.minutes} onChangeText={set('minutes')} />
+      </Two>
+      <Field id="requests" label="What they asked for" multiline value={f.requests} onChangeText={set('requests')} />
+      <Field id="place" label="Place" value={f.place} onChangeText={set('place')} />
+      <Field id="phone" label="Phone" inputMode="tel" value={f.phone} onChangeText={set('phone')} />
+      <Chips label="Status" options={JOB_STATUSES} value={status} onPick={setStatus} />
+      {error !== '' && <T tone="danger" role="alert">{error}</T>}
+      <Two>
+        {job && !hasMoney && <Btn danger style={s.half} onPress={() => onDelete(job)}>Delete</Btn>}
+        <Btn gold style={s.half} onPress={submit}>Save</Btn>
+      </Two>
+      {hasMoney && <T small tone="muted">This job has money recorded, so it can be cancelled but not deleted.</T>}
     </Sheet>
   )
 }

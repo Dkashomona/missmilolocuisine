@@ -1,10 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import { Image, Platform } from 'react-native'
 import type { Ctx } from './App'
 import { newId, type Backend } from './data/backend'
 import { moneyInput, parseMoney } from './money'
-import { shrinkPhoto } from './photo'
+import { getPhoto } from './photo'
+import { DateInput } from './platform/DateInput'
 import { CATEGORIES, EXPENSE_METHODS, SALE_METHODS, type Entry, type Kind, type Method, type Side } from './types'
-import { Chips, Sheet } from './ui'
+import { Btn, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
 
 export type EntryDraft = Entry | { kind: Kind; side?: Side; jobId?: string }
 
@@ -27,7 +29,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   const [category, setCategory] = useState(old?.category ?? 'Food')
   const [note, setNote] = useState(old?.note ?? '')
   const [photo, setPhoto] = useState(old?.photo)
-  const [picture, setPicture] = useState<{ blob: Blob; url: string }>()
+  const [picture, setPicture] = useState<string>()
   const [photoUrl, setPhotoUrl] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -40,24 +42,23 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       .catch(() => { if (!gone) setError('The receipt photo could not be opened. Check the connection.') })
     return () => { gone = true }
   }, [backend, photo])
-  useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url) }, [picture])
 
-  const stores = ctx.rows.stores.filter((s) => s.active || s.id === old?.storeId).sort((a, b) => a.name.localeCompare(b.name))
+  const stores = ctx.rows.stores.filter((x) => x.active || x.id === old?.storeId).sort((a, b) => a.name.localeCompare(b.name))
   const jobs = ctx.rows.jobs.filter((j) => j.status !== 'Cancelled' || j.id === target).sort((a, b) => b.date.localeCompare(a.date))
 
-  const pickPhoto = async (file?: File) => {
-    if (!file) return
+  const pickPhoto = async (from: 'camera' | 'library') => {
     setError('')
     try {
-      const blob = await shrinkPhoto(file)
-      setPicture({ blob, url: URL.createObjectURL(blob) })
-    } catch {
-      setError('This picture could not be read. Try taking it again.')
+      const picked = await getPhoto(from)
+      if (picked) setPicture(picked)
+    } catch (e) {
+      setError((e as Error).message === 'camera'
+        ? 'The camera is not allowed. Turn it on for this app in the phone settings, or choose a photo.'
+        : 'This picture could not be read. Try taking it again.')
     }
   }
 
-  const submit = async (ev: FormEvent) => {
-    ev.preventDefault()
+  const submit = async () => {
     const cents = parseMoney(amount)
     if (!cents) return setError('Type the amount, like 45.50')
     if (!date) return setError('Pick the day.')
@@ -70,7 +71,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       setBusy(true)
       setError('')
       try {
-        path = await backend.savePhoto(newId(), picture.blob)
+        path = await backend.savePhoto(newId(), picture)
       } catch {
         setBusy(false)
         return setError('The photo did not upload. Check the connection and save again, or remove the photo.')
@@ -78,7 +79,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     }
     let store: string | undefined = storeId || undefined
     if (store === NEW_STORE) {
-      const same = ctx.rows.stores.find((s) => s.name.toLowerCase() === newName.toLowerCase())
+      const same = ctx.rows.stores.find((x) => x.name.toLowerCase() === newName.toLowerCase())
       store = same?.id ?? newId()
       if (!same) ctx.save('stores', { id: store, name: newName, active: true })
     }
@@ -95,54 +96,35 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     })
   }
 
-  const shown = picture?.url ?? (photo ? photoUrl : '')
+  const shown = picture ?? (photo ? photoUrl : '')
   return (
     <Sheet title={`${old ? 'Change' : 'Add'} ${kind === 'sale' ? 'sale' : 'expense'}`} onClose={onClose}>
-      <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
-        <label className="field amount">Amount in dollars
-          <input id="amount" inputMode="decimal" autoComplete="off" autoFocus={!old} placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </label>
-        <Chips label={kind === 'sale' ? 'Paid by' : 'We paid with'} options={methods} value={method} onPick={setMethod} />
-        <div className="two">
-          <label className="field">Day<input id="day" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-          <label className="field">For
-            <select id="target" value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value={TRUCK}>Food truck</option>
-              {jobs.map((j) => <option key={j.id} value={j.id}>{j.client}</option>)}
-            </select>
-          </label>
-        </div>
-        {kind === 'expense' && (
-          <>
-            <label className="field">Store
-              <select id="store" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
-                <option value="">No store</option>
-                {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                {ctx.admin && <option value={NEW_STORE}>New store…</option>}
-              </select>
-            </label>
-            {storeId === NEW_STORE && (
-              <label className="field">New store name<input id="store-name" value={storeName} onChange={(e) => setStoreName(e.target.value)} /></label>
-            )}
-            <Chips label="What for" options={CATEGORIES} value={category} onPick={setCategory} />
-            {shown && <img className="photo" src={shown} alt="Receipt" />}
-            <div className="two">
-              <label className="filebtn">{picture || photo ? 'Change photo' : 'Receipt photo'}
-                <input id="photo" type="file" accept="image/*" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = '' }} />
-              </label>
-              {(picture || photo) && (
-                <button type="button" onClick={() => { if (picture) setPicture(undefined); else setPhoto(undefined) }}>Remove photo</button>
-              )}
-            </div>
-          </>
-        )}
-        <label className="field">Note<input id="note" value={note} onChange={(e) => setNote(e.target.value)} /></label>
-        {error && <p className="bad" role="alert">{error}</p>}
-        <div className="actions">
-          {old && <button type="button" className="danger" disabled={busy} onClick={() => onDelete(old)}>Delete</button>}
-          <button className="primary" disabled={busy}>{busy ? 'Saving photo…' : 'Save'}</button>
-        </div>
-      </form>
+      <Field id="amount" label="Amount in dollars" inputMode="decimal" autoComplete="off" autoFocus={!old} placeholder="0.00" value={amount} onChangeText={setAmount}
+        look={{ fontSize: 28, fontWeight: '800' }} />
+      <Chips label={kind === 'sale' ? 'Paid by' : 'We paid with'} options={methods} value={method} onPick={setMethod} />
+      <Labeled label="Day"><DateInput id="day" label="Day" value={date} onChange={setDate} /></Labeled>
+      <Select id="target" label="For" value={target} onPick={setTarget} options={[{ value: TRUCK, name: 'Food truck' }, ...jobs.map((j) => ({ value: j.id, name: j.client }))]} />
+      {kind === 'expense' && (
+        <>
+          <Select id="store" label="Store" value={storeId} onPick={setStoreId}
+            options={[{ value: '', name: 'No store' }, ...stores.map((x) => ({ value: x.id, name: x.name })), ...(ctx.admin ? [{ value: NEW_STORE, name: 'New store…' }] : [])]} />
+          {storeId === NEW_STORE && <Field id="store-name" label="New store name" value={storeName} onChangeText={setStoreName} />}
+          <Chips label="What for" options={CATEGORIES} value={category} onPick={setCategory} />
+          <T small tone="muted">Receipt photo</T>
+          {shown !== '' && <Image source={{ uri: shown }} accessibilityLabel="Receipt" resizeMode="contain" style={{ width: '100%', height: 280, borderRadius: 10 }} />}
+          <Two>
+            {Platform.OS !== 'web' && <Btn style={s.half} onPress={() => pickPhoto('camera')}>Take photo</Btn>}
+            <Btn style={s.half} onPress={() => pickPhoto('library')}>Choose photo</Btn>
+          </Two>
+          {(picture || photo) && <Btn onPress={() => { if (picture) setPicture(undefined); else setPhoto(undefined) }}>Remove photo</Btn>}
+        </>
+      )}
+      <Field id="note" label="Note" value={note} onChangeText={setNote} />
+      {error !== '' && <T tone="danger" role="alert">{error}</T>}
+      <Two>
+        {old && <Btn danger style={s.half} disabled={busy} onPress={() => onDelete(old)}>Delete</Btn>}
+        <Btn gold style={s.half} disabled={busy} onPress={submit}>{busy ? 'Saving photo…' : 'Save'}</Btn>
+      </Two>
     </Sheet>
   )
 }

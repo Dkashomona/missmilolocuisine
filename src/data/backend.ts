@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto'
 import type { CollectionName, Collections } from '../types'
 
 export type Role = 'admin' | 'staff'
@@ -30,12 +31,12 @@ export interface Backend {
   watch<K extends CollectionName>(name: K, next: (rows: Collections[K][]) => void, fail: (e: Error) => void): () => void
   put<K extends CollectionName>(name: K, row: Collections[K]): Promise<void>
   remove(name: CollectionName, id: string): Promise<void>
-  /** Saves a receipt picture and gives back its path. */
-  savePhoto(id: string, picture: Blob): Promise<string>
+  /** Saves a receipt picture, given by its address on this device, and gives back its path. */
+  savePhoto(id: string, picture: string): Promise<string>
   photoUrl(path: string): Promise<string>
   removePhoto(path: string): Promise<void>
   team?: Team
   signOut?(): Promise<void>
 }
 
-export const newId = () => crypto.randomUUID()
+export const newId = () => randomUUID()

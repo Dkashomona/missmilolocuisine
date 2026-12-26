@@ -3,24 +3,14 @@ import { niceDay } from '../dates'
 import { dollars } from '../money'
 import { newestFirst } from '../reports'
 import type { Entry } from '../types'
+import { Row, T } from '../ui'
 
 export function EntryList({ entries, rows, today, openEntry }: Pick<Ctx, 'rows' | 'today' | 'openEntry'> & { entries: Entry[] }) {
   const store = new Map(rows.stores.map((s) => [s.id, s.name]))
-  return (
-    <ul className="rows">
-      {[...entries].sort(newestFirst).map((e) => (
-        <li key={e.id}>
-          <button className="row" onClick={() => openEntry(e)}>
-            <span>
-              <b>{e.kind === 'sale' ? `${e.method} sale` : (e.storeId && store.get(e.storeId)) || e.category}</b>
-              <span className="muted small">
-                {[niceDay(e.date, today), e.kind === 'expense' && e.method, e.note, e.photo && 'Receipt'].filter(Boolean).join(' · ')}
-              </span>
-            </span>
-            <span className={`num ${e.kind === 'sale' ? 'good' : ''}`}>{e.kind === 'sale' ? '+' : '−'}{dollars(e.amount)}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
+  return [...entries].sort(newestFirst).map((e, i) => (
+    <Row key={e.id} first={!i} onPress={() => openEntry(e)}
+      title={e.kind === 'sale' ? `${e.method} sale` : (e.storeId && store.get(e.storeId)) || e.category || 'Expense'}
+      detail={[niceDay(e.date, today), e.kind === 'expense' && e.method, e.note, e.photo && 'Receipt'].filter(Boolean).join(' · ')}
+      right={<T num tone={e.kind === 'sale' ? 'good' : undefined}>{e.kind === 'sale' ? '+' : '−'}{dollars(e.amount)}</T>} />
+  ))
 }

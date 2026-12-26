@@ -111,15 +111,13 @@ export function sampleBackend(): Backend {
       tell(name)
     },
     async savePhoto(id, picture) {
-      photos.set(id, URL.createObjectURL(picture))
+      photos.set(id, picture)
       return id
     },
     async photoUrl(path) {
       return photos.get(path) ?? ''
     },
     async removePhoto(path) {
-      const url = photos.get(path)
-      if (url) URL.revokeObjectURL(url)
       photos.delete(path)
     },
   }

@@ -1,34 +1,45 @@
 {
   "name": "miss-milolo-money",
   "private": true,
-  "version": "0.1.0",
-  "type": "module",
+  "version": "0.2.0",
+  "main": "index.ts",
   "scripts": {
-    "dev": "vite",
+    "start": "expo start",
+    "web": "expo start --web",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
     "dev:local": "firebase emulators:exec --only auth,firestore,storage --project demo-missmilolo \"sh scripts/dev-local.sh\"",
-    "build": "tsc --noEmit && vite build",
-    "build:preview": "tsc --noEmit && vite build --mode preview",
+    "build": "tsc --noEmit && expo export --platform web --clear",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-missmilolo \"vitest run --dir tests\"",
-    "deploy": "node scripts/check-settings.mjs && npm run build && firebase deploy --interactive --force",
-    "deploy:prebuilt": "node scripts/use-prebuilt.mjs && firebase deploy --interactive --force"
+    "deploy": "node scripts/check-settings.mjs && npm run build && firebase deploy --interactive --force"
   },
   "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/datetimepicker": "9.2.1",
+    "@types/react": "~19.3.0",
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-secure-store": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
     "firebase": "^13.5.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "~0.21.4",
+    "typescript": "~6.0.3"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.4.0",
     "firebase-tools": "^16.0.1",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.6",
-    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   }
 }

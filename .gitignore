@@ -5,3 +5,7 @@ dist-preview
 .env.local
 .firebase
 *.log
+.expo
+expo-env.d.ts
+ios
+android

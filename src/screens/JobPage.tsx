@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { View } from 'react-native'
 import type { Ctx } from '../App'
 import { newId } from '../data/backend'
 import { addDays, niceDay, niceMinutes, niceTime, prepStart } from '../dates'
 import { dollars } from '../money'
 import { jobMoney } from '../reports'
 import type { Job } from '../types'
+import { DateInput } from '../platform/DateInput'
+import { Btn, Card, Check, Facts, Field, Head, Pill, s, T, Two } from '../ui'
 import { EntryList } from './EntryList'
 
 export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () => void }) {
@@ -15,8 +18,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
   const [text, setText] = useState('')
   const [day, setDay] = useState(addDays(job.date, -1))
 
-  const addReminder = (ev: FormEvent) => {
-    ev.preventDefault()
+  const addReminder = () => {
     if (!text.trim() || !day) return
     save('jobs', { ...job, reminders: [...job.reminders, { id: newId(), text: text.trim(), date: day, done: false }] })
     setText('')
@@ -32,55 +34,40 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
 
   return (
     <>
-      <div className="head">
-        <button onClick={onBack}>All jobs</button>
-        <button onClick={() => openJob(job)}>Change</button>
-      </div>
-      <div><h1 className="wrap">{job.client}</h1><p style={{ marginTop: 6 }}><span className="pill">{job.status}</span></p></div>
-      <section className="card">
-        <h2>Money</h2>
-        <dl className="facts">
-          <div><dt>{m.gain < 0 ? 'Loss so far' : 'Gain so far'}</dt><dd className={`num ${m.gain < 0 ? 'bad' : 'good'}`}>{dollars(Math.abs(m.gain))}</dd></div>
-          <div><dt>Received</dt><dd className="num">{dollars(m.sold)}</dd></div>
-          <div><dt>Spent</dt><dd className="num">{dollars(m.spent)}</dd></div>
-          <div><dt>Agreed price</dt><dd className="num">{job.price ? dollars(job.price) : 'Not set'}</dd></div>
-          {m.owed > 0 && <div><dt>Still to receive</dt><dd className="num warn">{dollars(m.owed)}</dd></div>}
-        </dl>
-        <div className="two">
-          <button className="primary" onClick={() => openEntry({ kind: 'sale', side: 'catering', jobId: job.id })}>Add payment</button>
-          <button className="primary" onClick={() => openEntry({ kind: 'expense', side: 'catering', jobId: job.id })}>Add expense</button>
-        </div>
-        {entries.length > 0 && <EntryList entries={entries} {...ctx} />}
-      </section>
-      <section className="card">
-        <h2>Event</h2>
-        <dl className="facts">
-          {facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="wrap">{v}</dd></div>)}
-        </dl>
-      </section>
-      <section className="card"><h2>What they asked for</h2><p className={`wrap ${job.requests ? '' : 'muted'}`}>{job.requests ?? 'Nothing written yet.'}</p></section>
-      <section className="card">
-        <h2>Reminders</h2>
-        <ul className="rows">
-          {[...job.reminders].sort((a, b) => a.date.localeCompare(b.date)).map((r) => (
-            <li key={r.id}>
-              <label className="check">
-                <input type="checkbox" checked={r.done} onChange={() => save('jobs', {
-                  ...job, reminders: job.reminders.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)),
-                })} />
-                <span>{r.text}<br /><span className="muted small">{niceDay(r.date, today)}</span></span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        <form onSubmit={addReminder} style={{ display: 'grid', gap: 8 }}>
-          <label className="field">New reminder<input id="reminder" value={text} onChange={(e) => setText(e.target.value)} /></label>
-          <div className="inline">
-            <input id="reminder-day" type="date" aria-label="Reminder day" value={day} onChange={(e) => setDay(e.target.value)} />
-            <button disabled={!text.trim() || !day}>Add</button>
-          </div>
-        </form>
-      </section>
+      <Head>
+        <Btn onPress={onBack}>All jobs</Btn>
+        <Btn onPress={() => openJob(job)}>Change</Btn>
+      </Head>
+      <View style={{ gap: 6 }}><T h1>{job.client}</T><Pill>{job.status}</Pill></View>
+      <Card title="Money">
+        <Facts rows={[
+          { name: m.gain < 0 ? 'Loss so far' : 'Gain so far', value: dollars(Math.abs(m.gain)), tone: m.gain < 0 ? 'danger' : 'good' },
+          { name: 'Received', value: dollars(m.sold) },
+          { name: 'Spent', value: dollars(m.spent) },
+          { name: 'Agreed price', value: job.price ? dollars(job.price) : 'Not set' },
+          ...(m.owed > 0 ? [{ name: 'Still to receive', value: dollars(m.owed), tone: 'warn' as const }] : []),
+        ]} />
+        <Two>
+          <Btn gold style={s.half} onPress={() => openEntry({ kind: 'sale', side: 'catering', jobId: job.id })}>Add payment</Btn>
+          <Btn gold style={s.half} onPress={() => openEntry({ kind: 'expense', side: 'catering', jobId: job.id })}>Add expense</Btn>
+        </Two>
+        {entries.length > 0 && <View><EntryList entries={entries} {...ctx} /></View>}
+      </Card>
+      <Card title="Event">
+        <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
+      </Card>
+      <Card title="What they asked for"><T tone={job.requests ? undefined : 'muted'}>{job.requests ?? 'Nothing written yet.'}</T></Card>
+      <Card title="Reminders">
+        {[...job.reminders].sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => (
+          <Check key={r.id} first={!i} checked={r.done} title={r.text} detail={niceDay(r.date, today)}
+            onChange={() => save('jobs', { ...job, reminders: job.reminders.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)) })} />
+        ))}
+        <Field id="reminder" label="New reminder" value={text} onChangeText={setText} onSubmitEditing={addReminder} />
+        <View style={s.two}>
+          <View style={s.half}><DateInput id="reminder-day" label="Reminder day" value={day} onChange={setDay} /></View>
+          <Btn disabled={!text.trim() || !day} onPress={addReminder}>Add</Btn>
+        </View>
+      </Card>
     </>
   )
 }

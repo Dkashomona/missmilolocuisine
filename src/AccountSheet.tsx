@@ -1,5 +1,6 @@
+import { View } from 'react-native'
 import type { Backend, Member, Person } from './data/backend'
-import { Sheet } from './ui'
+import { Btn, Chips, Head, Pill, s, Sheet, T } from './ui'
 
 export type TeamList = { members: Member[]; asking: Person[] }
 
@@ -14,60 +15,55 @@ export function AccountSheet({ backend, changePin, team, say, onClose }: {
 
   return (
     <Sheet title="Your account" onClose={onClose}>
-      <div>
-        <b className="wrap">{backend.name}</b>
-        {backend.name !== backend.email && <p className="muted small wrap">{backend.email}</p>}
-        <p className="muted small">{backend.role === 'admin' ? 'Admin' : 'Staff'}</p>
-      </div>
-      {access && !team && <p className="bad">The team list could not be loaded.</p>}
+      <View>
+        <T bold>{backend.name}</T>
+        {backend.name !== backend.email && <T small tone="muted">{backend.email}</T>}
+        <T small tone="muted">{backend.role === 'admin' ? 'Admin' : 'Staff'}</T>
+      </View>
+      {access && !team && <T tone="danger">The team list could not be loaded.</T>}
       {access && team && team.asking.length > 0 && (
-        <section className="person-list" aria-label="Waiting to join">
-          <h2>Waiting to join</h2>
+        <>
+          <T h2>Waiting to join</T>
           {team.asking.map((p) => (
-            <div className="person" key={p.email}>
+            <View key={p.email} style={[s.above, { paddingTop: 12, gap: 10 }]}>
               <Who person={p} />
-              <div className="actions">
-                <button onClick={() => run(access.decline(p.email), 'Request removed')}>Say no</button>
-                <button className="primary" onClick={() => run(access.set({ ...p, role: 'staff' }), `${p.name || p.email} can now open the app`)}>Let in</button>
-              </div>
-            </div>
+              <View style={s.two}>
+                <Btn style={s.half} onPress={() => run(access.decline(p.email), 'Request removed')}>Say no</Btn>
+                <Btn gold style={s.half} onPress={() => run(access.set({ ...p, role: 'staff' }), `${p.name || p.email} can now open the app`)}>Let in</Btn>
+              </View>
+            </View>
           ))}
-        </section>
+        </>
       )}
       {access && members && (
-        <section className="person-list" aria-label="Team">
-          <h2>Team</h2>
-          <p className="muted small">Staff can record money and jobs. Admins can also change stores and the team.</p>
+        <>
+          <T h2>Team</T>
+          <T small tone="muted">Staff can record money and jobs. Admins can also change stores and the team.</T>
           {members.map((m) => (
-            <div className="person" key={m.email}>
+            <View key={m.email} style={[s.above, { paddingTop: 12, gap: 10 }]}>
               <Who person={m} />
-              {m.email === backend.email ? <span className="pill">You</span> : (
-                <div className="actions">
-                  <button className="danger" onClick={() => run(access.remove(m.email), 'Removed from the team', () => run(access.set(m), 'Put back'))}>Remove</button>
-                  <label className="field">
-                    <select aria-label={`Role of ${m.name || m.email}`} value={m.role}
-                      onChange={(e) => run(access.set({ ...m, role: e.target.value as Member['role'] }), 'Role changed')}>
-                      <option value="staff">Staff</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </label>
-                </div>
+              {m.email === backend.email ? <Pill>You</Pill> : (
+                <Head>
+                  <Chips label={`Role of ${m.name || m.email}`} options={['Staff', 'Admin']} value={m.role === 'admin' ? 'Admin' : 'Staff'}
+                    onPick={(r) => run(access.set({ ...m, role: r === 'Admin' ? 'admin' : 'staff' }), 'Role changed')} />
+                  <Btn danger style={{ alignSelf: 'flex-end' }} onPress={() => run(access.remove(m.email), 'Removed from the team', () => run(access.set(m), 'Put back'))}>Remove</Btn>
+                </Head>
               )}
-            </div>
+            </View>
           ))}
-        </section>
+        </>
       )}
-      <div className="actions">
-        <button onClick={changePin}>Change PIN</button>
-        {backend.signOut && <button onClick={() => backend.signOut!()}>Sign out</button>}
-      </div>
+      <View style={s.two}>
+        <Btn style={s.half} onPress={changePin}>Change PIN</Btn>
+        {backend.signOut && <Btn style={s.half} onPress={() => backend.signOut!()}>Sign out</Btn>}
+      </View>
     </Sheet>
   )
 }
 
 const Who = ({ person }: { person: Person }) => (
-  <div>
-    <b className="wrap">{person.name || person.email}</b>
-    {person.name && person.name !== person.email && <p className="muted small wrap">{person.email}</p>}
-  </div>
+  <View>
+    <T bold>{person.name || person.email}</T>
+    {person.name !== '' && person.name !== person.email && <T small tone="muted">{person.email}</T>}
+  </View>
 )

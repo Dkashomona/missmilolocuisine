@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { Platform } from 'react-native'
+import { Btn, Field, LinkBtn, T } from './ui'
 
 const MESSAGES: Record<string, string> = {
   'auth/email-already-in-use': 'That email already has an account. Go back to sign in, or use "Forgot password".',
@@ -25,7 +27,7 @@ export function SignIn() {
   const [error, setError] = useState('')
   const [sent, setSent] = useState('')
   const [busy, setBusy] = useState(false)
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const set = (k: keyof typeof f) => (text: string) => setF({ ...f, [k]: text })
   const go = (m: Mode) => { setMode(m); setError(''); setSent('') }
 
   const attempt = async (work: (fb: typeof import('./data/firebase')) => Promise<unknown>) => {
@@ -43,8 +45,7 @@ export function SignIn() {
     }
   }
 
-  const submit = async (ev: FormEvent) => {
-    ev.preventDefault()
+  const submit = async () => {
     const [name, email] = [f.name.trim(), f.email.trim()]
     if (mode === 'new' && !name) return setError('Type your name.')
     if (!email) return setError('Type your email.')
@@ -60,33 +61,31 @@ export function SignIn() {
 
   return (
     <>
-      <form onSubmit={submit} noValidate>
-        <h1>{TITLES[mode]}</h1>
-        {mode === 'new' && <label className="field">Your name<input id="name" autoComplete="name" maxLength={80} value={f.name} onChange={set('name')} /></label>}
-        <label className="field">Email<input id="email" type="email" autoComplete="email" value={f.email} onChange={set('email')} /></label>
-        {mode !== 'reset' && (
-          <label className="field">{mode === 'new' ? 'Password, 8 characters or more' : 'Password'}
-            <input id="password" type="password" autoComplete={mode === 'new' ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} />
-          </label>
-        )}
-        {error && <p className="bad" role="alert">{error}</p>}
-        {sent && <p role="status">{sent}</p>}
-        <button className="primary" disabled={busy}>{BUTTONS[mode]}</button>
-      </form>
-      <div className="stack">
-        {mode === 'in' ? (
-          <>
-            <button onClick={() => go('new')}>Create an account</button>
-            <button className="link" onClick={() => go('reset')}>Forgot password?</button>
-          </>
-        ) : <button className="link" onClick={() => go('in')}>Back to sign in</button>}
-        {mode !== 'reset' && (
-          <>
-            <span className="or">or</span>
-            <button disabled={busy} onClick={() => attempt((fb) => fb.signInGoogle())}>Continue with Google</button>
-          </>
-        )}
-      </div>
+      <T h1>{TITLES[mode]}</T>
+      {mode === 'new' && <Field id="name" label="Your name" autoComplete="name" maxLength={80} value={f.name} onChangeText={set('name')} />}
+      <Field id="email" label="Email" inputMode="email" autoCapitalize="none" autoCorrect={false} autoComplete="email" value={f.email} onChangeText={set('email')} onSubmitEditing={submit} />
+      {mode !== 'reset' && (
+        <Field id="password" label={mode === 'new' ? 'Password, 8 characters or more' : 'Password'} secureTextEntry autoCapitalize="none"
+          autoComplete={mode === 'new' ? 'new-password' : 'current-password'} value={f.password} onChangeText={set('password')} onSubmitEditing={submit} />
+      )}
+      {error !== '' && <T tone="danger" role="alert">{error}</T>}
+      {sent !== '' && <T role="status">{sent}</T>}
+      <Btn gold disabled={busy} onPress={submit}>{BUTTONS[mode]}</Btn>
+      {mode === 'in' ? (
+        <>
+          <Btn onPress={() => go('new')}>Create an account</Btn>
+          <LinkBtn onPress={() => go('reset')}>Forgot password?</LinkBtn>
+        </>
+      ) : <LinkBtn onPress={() => go('in')}>Back to sign in</LinkBtn>}
+      {mode !== 'reset' && Platform.OS === 'web' && (
+        <>
+          <T small tone="muted" center>or</T>
+          <Btn disabled={busy} onPress={() => attempt((fb) => fb.signInGoogle())}>Continue with Google</Btn>
+        </>
+      )}
+      {mode === 'in' && Platform.OS !== 'web' && (
+        <T small tone="muted" center>Used Google on the website? Tap "Forgot password" once to make a password for this email.</T>
+      )}
     </>
   )
 }

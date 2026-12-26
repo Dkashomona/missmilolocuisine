@@ -1,48 +1,28 @@
 import { initializeApp } from 'firebase/app'
 import {
-  connectAuthEmulator, createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, onAuthStateChanged, sendEmailVerification,
-  sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile, type User,
+  connectAuthEmulator, createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
+  signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth'
-import {
-  collection, connectFirestoreEmulator, deleteDoc, doc, initializeFirestore, onSnapshot, persistentLocalCache,
-  persistentMultipleTabManager, serverTimestamp, setDoc, writeBatch,
-} from 'firebase/firestore'
+import { collection, connectFirestoreEmulator, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
 import { connectStorageEmulator, deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage'
+import { localEmail, settings } from '../config'
+import { google, startAuth, startDb } from '../platform/firebase-start'
 import type { CollectionName, Collections } from '../types'
 import type { Backend, Member, Person, Role, Team } from './backend'
 
-const env = import.meta.env
-const app = initializeApp({
-  apiKey: env.VITE_FIREBASE_API_KEY,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
-  appId: env.VITE_FIREBASE_APP_ID,
-})
-const auth = getAuth(app)
-// The cache keeps the app usable at an event with no signal; changes are sent later.
-const db = initializeFirestore(app, {
-  ignoreUndefinedProperties: true,
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-})
+const app = initializeApp(settings!)
+const auth = startAuth(app)
+const db = startDb(app)
 const storage = getStorage(app)
 
-// `npm run dev:local` runs against Firebase on this computer. Left out of real builds.
-const LOCAL = env.DEV && env.VITE_LOCAL_FIREBASE === 'yes'
-if (LOCAL) {
+if (localEmail) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
   connectStorageEmulator(storage, '127.0.0.1', 9199)
 }
 
-export const signInGoogle = () =>
-  LOCAL
-    ? signInWithCredential(auth, GoogleAuthProvider.credential(
-        JSON.stringify({ sub: 'local', email: env.VITE_LOCAL_EMAIL ?? 'admin@example.com', email_verified: true }),
-      ))
-    : signInWithPopup(auth, new GoogleAuthProvider())
+export const signInGoogle = () => google(auth, localEmail)
 export const leave = () => signOut(auth)
-
 export const signInEmail = (email: string, password: string) => signInWithEmailAndPassword(auth, email, password)
 export const sendReset = (email: string) => sendPasswordResetEmail(auth, email)
 export const sendVerification = () => sendEmailVerification(auth.currentUser!)
@@ -175,7 +155,8 @@ function backendFor(user: User, role: Role): Backend {
     remove: (name, id) => deleteDoc(doc(db, name, id)),
     async savePhoto(id, picture) {
       const path = `receipts/${id}.jpg`
-      await uploadBytes(ref(storage, path), picture, { contentType: 'image/jpeg' })
+      const blob = await (await fetch(picture)).blob()
+      await uploadBytes(ref(storage, path), blob, { contentType: 'image/jpeg' })
       return path
     },
     photoUrl: (path) => getDownloadURL(ref(storage, path)),

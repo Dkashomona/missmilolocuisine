@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AppState } from 'react-native'
+import { settings } from './config'
 import type { Access } from './data/firebase'
 import { sampleBackend } from './data/sample'
 import { messageFor, SignIn } from './SignIn'
 import { PinGate } from './Pin'
-import { Glass } from './ui'
+import { Btn, Glass, LinkBtn, T } from './ui'
 
 /** Chooses where data lives: Firebase once it is set up, sample numbers until then. */
 export function Gate() {
-  return import.meta.env.MODE !== 'preview' && import.meta.env.VITE_FIREBASE_PROJECT_ID ? <FirebaseGate /> : <SampleGate />
+  return settings ? <FirebaseGate /> : <SampleGate />
 }
 
 function SampleGate() {
@@ -17,6 +19,7 @@ function SampleGate() {
 
 function FirebaseGate() {
   const [access, setAccess] = useState<Access>()
+  const [round, setRound] = useState(0)
   const recheck = useRef<() => Promise<boolean>>(undefined)
   useEffect(() => {
     let stop: (() => void) | undefined
@@ -33,19 +36,19 @@ function FirebaseGate() {
       gone = true
       stop?.()
     }
-  }, [])
+  }, [round])
 
   if (access?.at === 'ready') return <PinGate key={access.backend.email} backend={access.backend} />
   return (
     <Glass>
-      {!access && <p className="muted">Opening…</p>}
+      {!access && <T tone="muted">Opening…</T>}
       {access?.at === 'signed-out' && <SignIn />}
       {access?.at === 'verify' && <Verify email={access.email} recheck={() => recheck.current!()} />}
       {access?.at === 'ask' && <Ask email={access.email} asked={access.asked} />}
       {access?.at === 'error' && (
         <>
-          <p role="alert">Your account could not be checked. Check the connection and try again.</p>
-          <button onClick={() => location.reload()}>Try again</button>
+          <T role="alert">Your account could not be checked. Check the connection and try again.</T>
+          <Btn onPress={() => { setAccess(undefined); setRound(round + 1) }}>Try again</Btn>
         </>
       )}
     </Glass>
@@ -60,9 +63,8 @@ function Verify({ email, recheck }: { email: string; recheck: () => Promise<bool
   look.current = recheck
   // Coming back from the email app is enough; the button is there in case it is not.
   useEffect(() => {
-    const back = () => { if (!document.hidden) look.current().catch(() => {}) }
-    document.addEventListener('visibilitychange', back)
-    return () => document.removeEventListener('visibilitychange', back)
+    const watch = AppState.addEventListener('change', (now) => { if (now === 'active') look.current().catch(() => {}) })
+    return () => watch.remove()
   }, [])
   const check = () =>
     recheck().then((ok) => { if (!ok) setNote('Not confirmed yet. Open the link in the email first.') }, (e) => setNote(messageFor(e)))
@@ -75,14 +77,14 @@ function Verify({ email, recheck }: { email: string; recheck: () => Promise<bool
     }
   }
   return (
-    <div className="stack">
-      <h1>Confirm your email</h1>
-      <p className="wrap">Open the link we sent to {email}, then come back here. Check spam too.</p>
-      {note && <p className="muted" role="status">{note}</p>}
-      <button className="primary" onClick={check}>I opened the link</button>
-      <button onClick={send}>Send the email again</button>
-      <button className="link" onClick={leave}>Use another account</button>
-    </div>
+    <>
+      <T h1>Confirm your email</T>
+      <T>Open the link we sent to {email}, then come back here. Check spam too.</T>
+      {note !== '' && <T tone="muted" role="status">{note}</T>}
+      <Btn gold onPress={check}>I opened the link</Btn>
+      <Btn onPress={send}>Send the email again</Btn>
+      <LinkBtn onPress={leave}>Use another account</LinkBtn>
+    </>
   )
 }
 
@@ -96,16 +98,16 @@ function Ask({ email, asked }: { email: string; asked: boolean }) {
     }
   }
   return (
-    <div className="stack">
-      <h1>{asked ? 'Waiting for the admin' : 'One more step'}</h1>
-      <p className="wrap">
+    <>
+      <T h1>{asked ? 'Waiting for the admin' : 'One more step'}</T>
+      <T>
         {asked
-          ? 'Your request was sent. This page opens by itself when the admin lets you in.'
-          : `${email} is not on the team yet. Ask the admin to let you in.`}
-      </p>
-      {error && <p className="bad" role="alert">{error}</p>}
-      {!asked && <button className="primary" onClick={ask}>Ask to join</button>}
-      <button className="link" onClick={leave}>Use another account</button>
-    </div>
+          ? `You are signed in as ${email}. Your request was sent, and this page opens by itself when the admin lets you in.`
+          : `${email} is not on the team yet. Ask the admin to let you in. If you are the admin, use the account that is on the team list.`}
+      </T>
+      {error !== '' && <T tone="danger" role="alert">{error}</T>}
+      {!asked && <Btn gold onPress={ask}>Ask to join</Btn>}
+      <LinkBtn onPress={leave}>Use another account</LinkBtn>
+    </>
   )
 }

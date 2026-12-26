@@ -11,19 +11,25 @@ Tracks what Miss Milolo Cuisine spends and sells, for the food truck and for cat
 
 ## Run it
 
+One Expo app for iPhone, Android and the website.
+
 ```
 npm install
-npm run dev
+npx expo start
 ```
 
-Without Firebase settings the app shows sample numbers and keeps nothing.
+If Windows blocks files during the install, use `npm install --omit=dev`: it leaves out the tools for tests and publishing.
+
+Press `w` for the website, or scan the code with the phone. The phone needs Expo Go for SDK 58, or a development build. Without Firebase settings the app shows sample numbers and keeps nothing.
+
+After changing `.env.local`, start once with `npx expo start --clear`, because the settings are remembered from the last run.
 
 ## Connect Firebase
 
 1. In the [missmilolocuisine project](https://console.firebase.google.com/project/missmilolocuisine/overview), add a Web app.
 2. Turn on **Authentication > Google** and **Email/Password**, **Firestore**, and **Storage**. Storage needs the pay-as-you-go Blaze plan. It includes free usage in us-central1, us-east1 and us-west1, so pick one of those and set a budget alert.
 3. Copy `.env.example` to `.env.local` and fill in the API key and app ID. Check that the other values match what Firebase shows.
-4. Publish: `npx firebase login`, then `npm run deploy`. This also publishes the security rules and lets Storage read the team list, which the photo rules need.
+4. Publish: `firebase login`, then `npm run deploy`. This also publishes the security rules and lets Storage read the team list, which the photo rules need.
 5. In Firestore, create a collection `members` with one document for the first admin: the document ID is their email in lowercase, with a text field `role` set to `admin`. Everyone else creates an account in the app and asks to join, and the admin lets them in from the account button at the top right.
 
 This repository is public. Never commit receipts, exports or service account keys.
@@ -31,12 +37,17 @@ This repository is public. Never commit receipts, exports or service account key
 ## Check it
 
 ```
-npm test             # money, dates and totals
+npm test             # money, dates, totals and the PIN
 npm run test:rules   # who can read and write (needs Java 25)
 npm run dev:local    # try the app with sign-in and saving, all on this computer
-npm run build
+npm run build        # the website, in dist/
+node scripts/make-preview.mjs   # the website with sample numbers, as one file
 ```
 
-The logo is in `src/assets`, colours are in `src/theme.css`.
+Colours and buttons are in `src/ui.tsx`, the logo and background in `assets/`. Files ending in `.native` are the phone version of the file next to them.
 
-If the build tools are blocked on a computer, `npm run deploy:prebuilt` publishes the copy in `prebuilt/`. Refresh that copy with `sh scripts/make-prebuilt.sh` after changing the app.
+## Not on phones yet
+
+- Google sign-in: it needs a native Google library and a development build. Email and password work.
+- Changes made without signal are kept only while the app stays open. The website keeps them after closing too.
+- Before the App Store: account deletion inside the app, and a private sign-in option next to Google.

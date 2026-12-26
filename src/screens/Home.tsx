@@ -1,9 +1,11 @@
+import { LinearGradient } from 'expo-linear-gradient'
 import { useState } from 'react'
+import { useWindowDimensions, View } from 'react-native'
 import type { Ctx } from '../App'
 import { addDays, niceDay, niceTime, PERIODS, periodRange, type Period } from '../dates'
 import { dollars } from '../money'
 import { between, dueReminders, salesByMethod, totals } from '../reports'
-import { Bars, Ring, Segments } from '../ui'
+import { Bars, Btn, Card, Check, color, Pill, Ring, Row, s, Segments, T, Two } from '../ui'
 
 const WORDS: Record<Period, string> = { Today: 'today', Week: 'this week', Month: 'this month' }
 
@@ -22,76 +24,66 @@ export function Home({ rows, today, save, openEntry, goJob }: Ctx) {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 3)
 
+  const { width } = useWindowDimensions()
+  const big = dollars(Math.abs(all.gain))
   return (
     <>
       <Segments label="Period" options={PERIODS} value={period} onPick={setPeriod} />
-      <section className="hero">
-        <div>
-          <p className="label">{all.gain < 0 ? 'Loss' : 'Gain'} {WORDS[period]}</p>
-          <p className="big num">{dollars(Math.abs(all.gain))}</p>
-          <dl>
-            <div><dt style={{ '--dot': '#7ff0b8' } as never}>Sold</dt><dd className="num">{dollars(all.sold)}</dd></div>
-            <div><dt style={{ '--dot': '#f0c465' } as never}>Spent</dt><dd className="num">{dollars(all.spent)}</dd></div>
-          </dl>
-        </div>
+      <LinearGradient colors={['#2b5566f0', '#142a3af0']} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }}
+        style={[s.between, { borderWidth: 1.5, borderColor: color.glow, borderRadius: 16, boxShadow: '0 0 22px #7ff0dc4d', padding: 18 }]}>
+        <View style={{ flex: 1 }}>
+          <T tone="muted">{all.gain < 0 ? 'Loss' : 'Gain'} {WORDS[period]}</T>
+          <T num id="gain" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: Math.min(big.length > 9 ? 28 : 34, width / 13), lineHeight: 44, fontWeight: '800' }}>{big}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 4, marginTop: 10 }}>
+            <Part name="Sold" dot={color.good} value={dollars(all.sold)} />
+            <Part name="Spent" dot={color.gold} value={dollars(all.spent)} />
+          </View>
+        </View>
         <Ring sold={all.sold} spent={all.spent} />
-      </section>
-      <div className="two">
-        <button className="primary" onClick={() => openEntry({ kind: 'sale' })}>Add sale</button>
-        <button className="primary" onClick={() => openEntry({ kind: 'expense' })}>Add expense</button>
-      </div>
+      </LinearGradient>
+      <Two>
+        <Btn gold style={s.half} onPress={() => openEntry({ kind: 'sale' })}>Add sale</Btn>
+        <Btn gold style={s.half} onPress={() => openEntry({ kind: 'expense' })}>Add expense</Btn>
+      </Two>
       {due.length > 0 && (
-        <section className="card">
-          <h2>Reminders</h2>
-          <ul className="rows">
-            {due.map(({ job, reminder }) => (
-              <li key={reminder.id}>
-                <label className="check">
-                  <input type="checkbox" checked={false} onChange={() => save('jobs', {
-                    ...job, reminders: job.reminders.map((r) => (r.id === reminder.id ? { ...r, done: true } : r)),
-                  })} />
-                  <span><b>{reminder.text}</b><br />
-                    <span className={`small ${reminder.date < today ? 'bad' : 'muted'}`}>
-                      {reminder.date < today ? 'Late, ' : ''}{niceDay(reminder.date, today)} · {job.client}
-                    </span>
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Card title="Reminders">
+          {due.map(({ job, reminder }, i) => (
+            <Check key={reminder.id} first={!i} checked={false} title={reminder.text} late={reminder.date < today}
+              detail={`${reminder.date < today ? 'Late, ' : ''}${niceDay(reminder.date, today)} · ${job.client}`}
+              onChange={() => save('jobs', { ...job, reminders: job.reminders.map((r) => (r.id === reminder.id ? { ...r, done: true } : r)) })} />
+          ))}
+        </Card>
       )}
-      <div className="two">
+      <Two>
         {sides.map(([name, t]) => (
-          <section className="card" key={name}>
-            <h2>{name}</h2>
-            <div>
-              <p className="muted small">{t.gain < 0 ? 'Loss' : 'Gain'}</p>
-              <p className={`num ${t.gain < 0 ? 'bad' : 'good'}`}><b>{dollars(Math.abs(t.gain))}</b></p>
-            </div>
-            <p className="muted small">Sold {dollars(t.sold)}<br />Spent {dollars(t.spent)}</p>
-          </section>
+          <Card key={name} title={name} style={s.half}>
+            <View>
+              <T small tone="muted">{t.gain < 0 ? 'Loss' : 'Gain'}</T>
+              <T num tone={t.gain < 0 ? 'danger' : 'good'}>{dollars(Math.abs(t.gain))}</T>
+            </View>
+            <T small tone="muted">Sold {dollars(t.sold)}{'\n'}Spent {dollars(t.spent)}</T>
+          </Card>
         ))}
-      </div>
-      <section className="card">
-        <h2>How customers paid {WORDS[period]}</h2>
-        {methods.length ? <Bars rows={methods} format={dollars} /> : <p className="muted">No sales {WORDS[period]} yet.</p>}
-      </section>
-      <section className="card">
-        <h2>Next catering jobs</h2>
-        {next.length ? (
-          <ul className="rows">
-            {next.map((j) => (
-              <li key={j.id}>
-                <button className="row" onClick={() => goJob(j.id)}>
-                  <span><b>{j.client}</b><span className="muted small">{niceDay(j.date, today)}{j.time && `, ${niceTime(j.time)}`} · {j.guests} guests</span></span>
-                  <span className="pill">{j.status}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="muted">Nothing booked yet.</p>}
-      </section>
+      </Two>
+      <Card title={`How customers paid ${WORDS[period]}`}>
+        {methods.length ? <Bars rows={methods} format={dollars} /> : <T tone="muted">No sales {WORDS[period]} yet.</T>}
+      </Card>
+      <Card title="Next catering jobs">
+        {next.length ? next.map((j, i) => (
+          <Row key={j.id} first={!i} title={j.client} detail={`${niceDay(j.date, today)}${j.time ? `, ${niceTime(j.time)}` : ''} · ${j.guests} guests`}
+            right={<Pill>{j.status}</Pill>} onPress={() => goJob(j.id)} />
+        )) : <T tone="muted">Nothing booked yet.</T>}
+      </Card>
     </>
   )
 }
+
+const Part = ({ name, dot, value }: { name: string; dot: string; value: string }) => (
+  <View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: dot }} />
+      <T small tone="muted">{name}</T>
+    </View>
+    <T num>{value}</T>
+  </View>
+)

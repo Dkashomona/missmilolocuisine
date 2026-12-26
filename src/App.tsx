@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AppState, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AccountSheet, type TeamList } from './AccountSheet'
 import type { Backend, Rows } from './data/backend'
 import { toDay } from './dates'
@@ -10,7 +12,7 @@ import { JobPage } from './screens/JobPage'
 import { Stores } from './screens/Stores'
 import { Truck } from './screens/Truck'
 import type { CollectionName, Collections, Entry, Job } from './types'
-import { Glass, Logo } from './ui'
+import { Aurora, color, Glass, Logo, T } from './ui'
 
 const TABS = ['Home', 'Catering', 'Truck', 'Stores'] as const
 type Tab = (typeof TABS)[number]
@@ -32,10 +34,10 @@ function useToday() {
   useEffect(() => {
     const check = () => setToday(toDay(new Date()))
     const timer = setInterval(check, 60_000)
-    document.addEventListener('visibilitychange', check)
+    const watch = AppState.addEventListener('change', check)
     return () => {
       clearInterval(timer)
-      document.removeEventListener('visibilitychange', check)
+      watch.remove()
     }
   }, [])
   return today
@@ -51,7 +53,8 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   const [sheet, setSheet] = useState<SheetState>()
   const [toast, setToast] = useState<{ text: string; undo?: () => void }>()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const main = useRef<HTMLElement>(null)
+  const main = useRef<ScrollViewInstance>(null)
+  const safe = useSafeAreaInsets()
 
   useEffect(() => {
     const stops = (['entries', 'stores', 'jobs'] as const).map((name) =>
@@ -60,7 +63,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     return () => stops.forEach((stop) => stop())
   }, [backend])
   useEffect(() => backend.team?.watch(setTeam, () => setTeam(undefined)), [backend])
-  useEffect(() => { main.current?.scrollTo(0, 0) }, [tab, jobId])
+  useEffect(() => { main.current?.scrollTo({ y: 0, animated: false }) }, [tab, jobId])
 
   const say = useCallback((text: string, undo?: () => void, after?: () => void) => {
     clearTimeout(timer.current)
@@ -75,8 +78,8 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     backend.put(name, row).catch(() => say('That change was not saved. You may not have permission.'))
   }
 
-  if (broken) return <Glass><p role="alert">Your numbers could not be loaded. Close the app and open it again.</p></Glass>
-  if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><p className="muted">Loading your numbers…</p></Glass>
+  if (broken) return <Glass><T role="alert">Your numbers could not be loaded. Close the app and open it again.</T></Glass>
+  if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><T tone="muted">Loading your numbers…</T></Glass>
 
   const ready = rows as Rows
   const ctx: Ctx = {
@@ -107,45 +110,63 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   const job = ready.jobs.find((j) => j.id === jobId)
 
   return (
-    <div className="shell">
-      <header className="top">
+    <Aurora dim>
+      <View style={{ backgroundColor: color.card, borderBottomWidth: 1, borderBottomColor: color.border, paddingTop: 8 + safe.top, paddingBottom: 8, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Logo />
-        <button className="avatar" aria-label={asking ? `Account, ${asking} waiting to join` : 'Account'} onClick={() => setSheet({ kind: 'account' })}>
-          {backend.name.charAt(0).toUpperCase()}
-          {asking > 0 && <i>{asking}</i>}
-        </button>
-      </header>
-      <main className="main" ref={main}>
-        <div className="page">
-          {backend.sample && <p className="note">These are sample numbers. You can try everything, but nothing is kept.</p>}
+        <Pressable accessibilityRole="button" accessibilityLabel={asking ? `Account, ${asking} waiting to join` : 'Account'} onPress={() => setSheet({ kind: 'account' })}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: color.onGold, fontWeight: '800', fontSize: 17 }}>{backend.name.charAt(0).toUpperCase()}</Text>
+          {asking > 0 && (
+            <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#c62828', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{asking}</Text>
+            </View>
+          )}
+        </Pressable>
+      </View>
+      <ScrollView ref={main} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, paddingBottom: 32, gap: 12 }}>
+          {backend.sample && (
+            <View style={{ backgroundColor: color.dark, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 }}>
+              <T small>These are sample numbers. You can try everything, but nothing is kept.</T>
+            </View>
+          )}
           {tab === 'Home' && <Home {...ctx} />}
           {tab === 'Catering' && (job ? <JobPage {...ctx} job={job} onBack={() => setJobId(undefined)} /> : <Catering {...ctx} />)}
           {tab === 'Truck' && <Truck {...ctx} />}
           {tab === 'Stores' && <Stores {...ctx} />}
-        </div>
-      </main>
-      <nav className="tabs" aria-label="Sections">
-        <div>
+        </View>
+      </ScrollView>
+      <View role="navigation" accessibilityLabel="Sections" style={{ backgroundColor: '#132c38', borderTopWidth: 1, borderTopColor: color.border, paddingBottom: safe.bottom }}>
+        <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row' }}>
           {TABS.map((t) => (
-            <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => { setTab(t); setJobId(undefined) }}>{t}</button>
+            <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined) }}
+              style={{ flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: t === tab ? color.gold : 'transparent' }}>
+              <T small bold tone={t === tab ? 'gold' : 'muted'}>{t}</T>
+            </Pressable>
           ))}
-        </div>
-      </nav>
+        </View>
+      </View>
       {sheet?.kind === 'entry' && (
         <EntryForm ctx={ctx} backend={backend} draft={sheet.draft} onClose={() => setSheet(undefined)} onDelete={removeEntry}
           onSave={(entry) => { save('entries', entry); setSheet(undefined); say('Saved') }} />
       )}
-      {sheet?.kind === 'account' && <AccountSheet backend={backend} changePin={changePin} team={team} say={say} onClose={() => setSheet(undefined)} />}
+      {sheet?.kind === 'account' && <AccountSheet backend={backend} changePin={() => { setSheet(undefined); changePin() }} team={team} say={say} onClose={() => setSheet(undefined)} />}
       {sheet?.kind === 'job' && (
         <JobForm ctx={ctx} job={sheet.job} onClose={() => setSheet(undefined)} onDelete={removeJob}
           onSave={(j) => { save('jobs', j); setSheet(undefined); setTab('Catering'); setJobId(j.id); say('Saved') }} />
       )}
       {toast && (
-        <div className="toast" role="status">
-          <span>{toast.text}</span>
-          {toast.undo && <button onClick={toast.undo}>Undo</button>}
-        </div>
+        <View role="status" aria-live="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: 72 + safe.bottom, alignItems: 'center' }}>
+          <View style={{ width: '100%', maxWidth: 480, minHeight: 52, borderRadius: 12, backgroundColor: color.text, paddingLeft: 16, paddingRight: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <T style={{ color: color.onGold, flex: 1 }}>{toast.text}</T>
+            {toast.undo && (
+              <Pressable accessibilityRole="button" onPress={toast.undo} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+                <T bold style={{ color: color.onGold, textDecorationLine: 'underline' }}>Undo</T>
+              </Pressable>
+            )}
+          </View>
+        </View>
       )}
-    </div>
+    </Aurora>
   )
 }
