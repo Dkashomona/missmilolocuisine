@@ -1,0 +1,30 @@
+import { PDFDocument, StandardFonts } from 'pdf-lib'
+import { expect, it } from 'vitest'
+import { docNumber, makePdf, pdfName, plain, type PdfInput } from './pdf'
+import type { Entry, Job } from './types'
+
+const job: Job = {
+  id: 'ab-12cd', client: 'Ɛlikya & Zoé 🎉', date: '2027-01-01', time: '18:08', guests: 200, prepMinutes: 0, price: 400000, status: 'Booked', reminders: [],
+  packageId: 'p', packageName: 'Pak 1', includes: 'Kabobs\nMbisi\nMaboke\nMadeso',
+}
+const pay: Entry = { id: 'e', kind: 'sale', side: 'catering', jobId: job.id, date: '2026-12-26', amount: 100000, method: 'Cash App', createdAt: 1 }
+const input: PdfInput = { kind: 'Quote', job, entries: [pay], packages: [{ id: 'p', name: 'Pak 1', price: 2000, per: 'guest', active: true }], today: '2026-12-26' }
+const pages = async (more: Partial<PdfInput>) => (await PDFDocument.load(await makePdf({ ...input, ...more }))).getPageCount()
+
+it('makes every kind, with or without details', async () => {
+  for (const kind of ['Quote', 'Invoice', 'Receipt'] as const) expect(await pages({ kind })).toBe(1)
+  expect(await pages({ business: { id: 'main', phone: '1', howToPay: 'Cash App: $x\nVenmo', terms: 'Deposit' } })).toBe(1)
+  expect(await pages({ job: { ...job, price: 0, guests: 0, includes: undefined, packageName: undefined }, kind: 'Receipt' })).toBe(1)
+})
+it('goes on to more pages, also with one endless word', async () => {
+  const includes = Array.from({ length: 150 }, (_, i) => `Dish ${i}`).join('\n')
+  expect(await pages({ job: { ...job, includes, requests: 'x'.repeat(3000) } })).toBeGreaterThan(2)
+})
+it('keeps French letters and makes Lingala letters plain', async () => {
+  const font = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica)
+  expect(plain('Zoé ɛlɔkɔ 🎉!\t', new Set(font.getCharacterSet()))).toBe('Zoé eloko ! ')
+})
+it('names and numbers the paper', () => {
+  expect(pdfName('Quote', { ...job, client: 'Sarah/Paul: "2027"' })).toBe('Miss Milolo quote SarahPaul 2027.pdf')
+  expect([docNumber('Invoice', job, 1), docNumber('Receipt', job, 2)]).toEqual(['INV-20270101-12CD', 'R-20270101-12CD-2'])
+})

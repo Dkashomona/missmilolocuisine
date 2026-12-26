@@ -5,12 +5,13 @@ import type { Ctx } from '../App'
 import { addDays, niceDay, niceTime, PERIODS, periodRange, type Period } from '../dates'
 import { dollars } from '../money'
 import { between, dueReminders, inside, salesByMethod, totals } from '../reports'
-import type { Entry } from '../types'
+import { newestCheck } from '../bank'
+import type { Check as MoneyCount, Entry } from '../types'
 import { Bars, Btn, Check, color, Fold, Open, Pill, Ring, Row, s, Segments, T, Two } from '../ui'
 
 const WORDS: Record<Period, string> = { Today: 'today', Week: 'this week', Month: 'this month' }
 
-export function Home({ rows, today, save, openEntry, openList, goJob }: Ctx) {
+export function Home({ rows, today, admin, save, openEntry, openList, openBank, goJob }: Ctx) {
   const [period, setPeriod] = useState<Period>('Week')
   const entries = between(rows.entries, periodRange(period, today))
   const all = totals(entries)
@@ -27,22 +28,26 @@ export function Home({ rows, today, save, openEntry, openList, goJob }: Ctx) {
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 3)
 
+  const [count] = [...rows.checks].sort(newestCheck)
   const { width } = useWindowDimensions()
   const big = dollars(Math.abs(all.gain))
   return (
     <>
       <Segments label="Period" options={PERIODS} value={period} onPick={setPeriod} />
       <LinearGradient colors={['#2b5566f0', '#142a3af0']} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }}
-        style={[s.between, { borderWidth: 1.5, borderColor: color.glow, borderRadius: 16, boxShadow: '0 0 22px #7ff0dc4d', padding: 18 }]}>
-        <View style={{ flex: 1 }}>
-          <T tone="muted">{all.gain < 0 ? 'Loss' : 'Gain'} {WORDS[period]}</T>
-          <T num id="gain" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: Math.min(big.length > 9 ? 28 : 34, width / 13), lineHeight: 44, fontWeight: '800' }}>{big}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 4, marginTop: 10 }}>
-            <Part name="Sold" dot={color.good} value={dollars(all.sold)} onPress={() => show('Sold', (e) => e.kind === 'sale')} />
-            <Part name="Spent" dot={color.gold} value={dollars(all.spent)} onPress={() => show('Spent', (e) => e.kind === 'expense')} />
+        style={{ borderWidth: 1.5, borderColor: color.glow, borderRadius: 16, boxShadow: '0 0 22px #7ff0dc4d', padding: 18, gap: 16 }}>
+        {admin && <Holding count={count} today={today} onPress={openBank} />}
+        <View style={s.between}>
+          <View style={{ flex: 1 }}>
+            <T tone="muted">{all.gain < 0 ? 'Loss' : 'Gain'} {WORDS[period]}</T>
+            <T num id="gain" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: Math.min(big.length > 9 ? 28 : 34, width / 13), lineHeight: 44, fontWeight: '800' }}>{big}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 4, marginTop: 10 }}>
+              <Part name="Sold" dot={color.good} value={dollars(all.sold)} onPress={() => show('Sold', (e) => e.kind === 'sale')} />
+              <Part name="Spent" dot={color.gold} value={dollars(all.spent)} onPress={() => show('Spent', (e) => e.kind === 'expense')} />
+            </View>
           </View>
+          <Ring sold={all.sold} spent={all.spent} />
         </View>
-        <Ring sold={all.sold} spent={all.spent} />
       </LinearGradient>
       <Two>
         <Btn gold style={s.half} onPress={() => openEntry({ kind: 'sale' })}>Add sale</Btn>
@@ -81,6 +86,32 @@ export function Home({ rows, today, save, openEntry, openList, goJob }: Ctx) {
     </>
   )
 }
+
+/** The most important numbers: what the last money count found. Only the admin sees them. */
+const Holding = ({ count, today, onPress }: { count?: MoneyCount; today: string; onPress: () => void }) => {
+  const { width } = useWindowDimensions()
+  const longest = Math.max(...[count?.bank, count?.cash].map((n) => dollars(n ?? 0).length))
+  // Half of the card, so the whole amount always shows.
+  const size = Math.min(28, (Math.min(width, 720) - 116) / 2 / longest / 0.62)
+  return (
+    <Open label={count ? `In the bank ${dollars(count.bank)}, cash ${dollars(count.cash)}` : 'Type what is in the bank and in cash'} onPress={onPress}
+      style={{ borderWidth: 2, borderColor: color.gold, borderRadius: 14, backgroundColor: '#0a1a22cc', boxShadow: '0 0 24px #f0c465a6', padding: 14, gap: 6 }}>
+      <Two>
+        {([['In the bank', count?.bank], ['Cash', count?.cash]] as const).map(([name, n]) => (
+          <View key={name} style={s.half}>
+            <T bold tone="gold">{name}</T>
+            <T num style={{ fontSize: size, lineHeight: 36, fontWeight: '800', color: '#fff3cf', textShadowColor: '#f0c465cc', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } }}>
+              {n === undefined ? '–' : dollars(n)}
+            </T>
+          </View>
+        ))}
+      </Two>
+      <T small tone="muted">{count ? `Counted ${lower(niceDay(count.date, today))}` : 'Count your money to see it here'}<T small tone="gold"> ›</T></T>
+    </Open>
+  )
+}
+/** "Today" and "Yesterday" become small in the middle of a sentence; "Sat, Dec 26" does not. */
+const lower = (day: string) => (/^(Today|Yesterday|Tomorrow)$/.test(day) ? day.toLowerCase() : day)
 
 const Part = ({ name, dot, value, onPress }: { name: string; dot: string; value: string; onPress: () => void }) => (
   <Open label={`${name}, ${value}`} onPress={onPress}>

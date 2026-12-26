@@ -4,7 +4,7 @@ import type { Ctx } from '../App'
 import { newId } from '../data/backend'
 import { addDays, niceDay, niceMinutes, niceTime, prepStart } from '../dates'
 import { dollars } from '../money'
-import { itemsOf } from '../messages'
+import { itemsOf, type DocKind } from '../messages'
 import { jobMoney } from '../reports'
 import type { Entry, Job } from '../types'
 import { DateInput } from '../platform/DateInput'
@@ -18,7 +18,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
   const entries = rows.entries.filter((e) => e.jobId === job.id)
   const show = (title: string, kind: Entry['kind']) => () => ctx.openList({ title, pick: (e) => e.jobId === job.id && e.kind === kind })
   const start = job.time && job.prepMinutes ? prepStart(job.date, job.time, job.prepMinutes) : undefined
-  const [send, setSend] = useState<'quote' | 'receipt'>()
+  const [send, setSend] = useState<DocKind>()
   const [text, setText] = useState('')
   const [day, setDay] = useState(addDays(job.date, -1))
 
@@ -58,11 +58,12 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
         </Two>
         {entries.length > 0 && <View><EntryList entries={entries} {...ctx} /></View>}
       </Card>
-      <Card title="Send to the customer">
-        <Two>
-          <Btn style={s.half} disabled={!job.price} onPress={() => setSend('quote')}>Quote</Btn>
-          <Btn style={s.half} disabled={!m.sold} onPress={() => setSend('receipt')}>Receipt</Btn>
-        </Two>
+      <Card title="Send a PDF to the customer">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Btn style={{ flexGrow: 1 }} disabled={!job.price} onPress={() => setSend('Quote')}>Quote</Btn>
+          <Btn style={{ flexGrow: 1 }} disabled={!job.price} onPress={() => setSend('Invoice')}>Invoice</Btn>
+          <Btn style={{ flexGrow: 1 }} disabled={!m.sold} onPress={() => setSend('Receipt')}>Receipt</Btn>
+        </View>
         {!job.price && <T small tone="muted">Set the price first, with "Change".</T>}
         {!m.sold && <T small tone="muted">The receipt opens after the first payment.</T>}
       </Card>
@@ -82,7 +83,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
           <Btn disabled={!text.trim() || !day} onPress={addReminder}>Add</Btn>
         </View>
       </Fold>
-      {send && <SendSheet what={send} job={job} entries={rows.entries} onClose={() => setSend(undefined)} />}
+      {send && <SendSheet kind={send} job={job} ctx={ctx} onClose={() => setSend(undefined)} />}
     </>
   )
 }

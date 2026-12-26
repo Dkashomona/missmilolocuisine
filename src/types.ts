@@ -101,7 +101,18 @@ export interface DayOff {
   note?: string
 }
 
+/** What customers see on a PDF besides the job. There is only one, with the id "main". */
+export interface Business {
+  id: string
+  phone?: string
+  email?: string
+  address?: string
+  howToPay?: string
+  terms?: string
+}
+
 export interface Collections {
+  business: Business
   daysOff: DayOff
   packages: Package
   checks: Check

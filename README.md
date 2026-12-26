@@ -3,7 +3,7 @@
 Tracks what Miss Milolo Cuisine spends and sells, for the food truck and for catering. *Tolambaka kaka.*
 
 - **Home**: gain, sales and spending for today, this week and this month, how customers paid, reminders, next jobs.
-- **Catering**: guests, what they asked for, prep time and when to start, price, payments, costs and gain for each job. The admin writes packages with a price, and a job can start from one. Quotes and receipts open in WhatsApp or email, ready to send. A calendar shows which days are free, asked for, booked or not available, and the job form warns about a day that is taken.
+- **Catering**: guests, what they asked for, prep time and when to start, price, payments, costs and gain for each job. The admin writes packages with a price, and a job can start from one. Quotes, invoices and receipts are made as PDFs with the logo. A phone attaches the PDF in its share screen; a computer saves it and opens WhatsApp or email with the message. A calendar shows which days are free, asked for, booked or not available, and the job form warns about a day that is taken.
 - **Truck**: food truck sales and expenses.
 - **Stores**: the places where food is bought. Only the admin changes this list.
 - **Reports**: sold and spent by day, week, month, 3 months or year, for the truck, catering or both.
@@ -47,7 +47,7 @@ npm run build        # the website, in dist/
 node scripts/make-preview.mjs   # the website with sample numbers, as one file
 ```
 
-Colours and buttons are in `src/ui.tsx`, the logo and background in `assets/`. Files ending in `.native` are the phone version of the file next to them.
+The PDF is drawn in `src/pdf.ts`. Colours and buttons are in `src/ui.tsx`, the logo and background in `assets/`. Files ending in `.native` are the phone version of the file next to them.
 
 ## Not on phones yet
 

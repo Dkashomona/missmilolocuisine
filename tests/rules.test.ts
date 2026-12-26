@@ -100,6 +100,12 @@ describe('who can see and change the numbers', () => {
     await assertFails(getDoc(doc(as('stranger@x.com').firestore(), 'daysOff/2026-12-31')))
     await assertSucceeds(deleteDoc(doc(boss, 'daysOff/2026-12-31')))
   })
+  it('lets the team read the business details and only the admin write them', async () => {
+    await assertSucceeds(setDoc(doc(as('boss@x.com').firestore(), 'business/main'), { id: 'main', phone: '1' }))
+    await assertSucceeds(getDoc(doc(as('cook@x.com').firestore(), 'business/main')))
+    await assertFails(setDoc(doc(as('cook@x.com').firestore(), 'business/main'), { id: 'main', howToPay: 'me' }))
+    await assertFails(getDoc(doc(as('stranger@x.com').firestore(), 'business/main')))
+  })
   it('keeps bank balances and money taken out for the admin', async () => {
     const check = { id: 'c', date: '2026-12-26', bank: 100, cash: 0, cashApp: 0, venmo: 0, waiting: 0, createdAt: 1 }
     const move = { id: 'm', dir: 'out', date: '2026-12-26', amount: 100, reason: 'App fees', createdAt: 1 }

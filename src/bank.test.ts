@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compareMoney } from './bank'
 import { lastUnits, unitName, unitRange } from './dates'
-import { emailLink, packagePrice, quoteText, receiptText, whatsappLink } from './messages'
+import { coverText, emailLink, packagePrice, whatsappLink } from './messages'
 import type { Check, Entry, Job, Move } from './types'
 
 const check = (id: string, date: string, bank: number, cash = 0): Check => ({ id, date, bank, cash, cashApp: 0, venmo: 0, waiting: 0, createdAt: 1 })
@@ -51,14 +51,11 @@ describe('messages to customers', () => {
     packageName: 'Feast', includes: 'Pondu\nRice',
   }
   const paid = [entry({ jobId: 'j', side: 'catering', amount: 30000, method: 'Venmo' }), entry({ jobId: 'j', side: 'catering', kind: 'expense', amount: 999 })]
-  it('puts the price and what is left in both', () => {
-    const q = quoteText(job, paid)
-    for (const x of ['Catering quote for Ada', 'Package: Feast', 'Included:\n- Pondu\n- Rice', 'Price: $800.00', 'Left to pay: $500.00']) expect(q).toContain(x)
-    expect(q).not.toMatch(/undefined|false|9\.99/)
-    expect(quoteText({ ...job, guests: 0 }, [])).not.toMatch(/Guests|paid/)
-    const r = receiptText(job, paid)
-    for (const x of ['Sun, Dec 20, 2026: $300.00, Venmo', 'Total paid: $300.00']) expect(r).toContain(x)
-    expect(r).not.toContain('9.99')
+  it('says what is left to pay', () => {
+    expect(coverText('Quote', job, [])).toContain('Hello Ada,\n\nHere is your quote from Miss Milolo Cuisine for Tue, Dec 29, 2026. The price is $800.00.')
+    expect(coverText('Invoice', job, paid)).toContain('$500.00 is left to pay.')
+    expect(coverText('Receipt', job, paid)).toContain('We received $300.00. $500.00 is left to pay.')
+    expect(coverText('Receipt', { ...job, price: 30000 }, paid)).toContain('It is fully paid.')
   })
   it('makes links that open the right person', () => {
     expect(whatsappLink('(859) 555-0142', 'a & b')).toBe('https://wa.me/18595550142?text=a%20%26%20b')

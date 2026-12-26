@@ -1,50 +1,23 @@
-import { fromDay, niceTime } from './dates'
+import { longDay } from './dates'
 import { dollars } from './money'
-import { jobMoney, newestFirst } from './reports'
+import { jobMoney } from './reports'
 import type { Entry, Job, Package } from './types'
-
-const longDay = (day: string) => fromDay(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-const HEAD = 'Miss Milolo Cuisine'
-const FOOT = 'Tolambaka kaka\nmissmilolo.org'
 
 /** What a package includes is kept as text with one item on each line. */
 export const itemsOf = (text?: string) => (text ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
 
-const lines = (list: (string | false | undefined)[]) => list.filter((l) => l !== false && l !== undefined).join('\n')
+export type DocKind = 'Quote' | 'Invoice' | 'Receipt'
 
-const event = (job: Job) => [
-  `Date: ${longDay(job.date)}${job.time ? `, ${niceTime(job.time)}` : ''}`,
-  job.place && `Place: ${job.place}`,
-  job.guests > 0 && `Guests: ${job.guests}`,
-]
-
-export function quoteText(job: Job, entries: Entry[]) {
+/** The short message that goes with the PDF. */
+export function coverText(kind: DocKind, job: Job, entries: Entry[]) {
   const { sold, owed } = jobMoney(job, entries)
-  const items = itemsOf(job.includes)
-  return lines([
-    HEAD, `Catering quote for ${job.client}`, '', ...event(job).map((l) => l || undefined), '',
-    !!job.packageName && `Package: ${job.packageName}`,
-    ...(items.length ? ['Included:', ...items.map((x) => `- ${x}`)] : []),
-    !!job.requests && `You asked for: ${job.requests}`,
-    !!(job.packageName || job.includes || job.requests) && '',
-    `Price: ${dollars(job.price)}`,
-    sold > 0 && `Already paid: ${dollars(sold)}`,
-    sold > 0 && `Left to pay: ${dollars(owed)}`,
-    '', FOOT,
-  ])
-}
-
-export function receiptText(job: Job, entries: Entry[]) {
-  const { sold, owed } = jobMoney(job, entries)
-  const payments = entries.filter((e) => e.jobId === job.id && e.kind === 'sale').sort(newestFirst).reverse()
-  return lines([
-    HEAD, `Receipt for ${job.client}`, '', ...event(job).map((l) => l || undefined), '',
-    'Payments received:', ...payments.map((p) => `${longDay(p.date)}: ${dollars(p.amount)}, ${p.method}`), '',
-    job.price > 0 && `Price: ${dollars(job.price)}`,
-    `Total paid: ${dollars(sold)}`,
-    job.price > 0 && `Left to pay: ${dollars(owed)}`,
-    '', 'Thank you!', FOOT,
-  ])
+  const day = longDay(job.date)
+  const money = {
+    Quote: `The price is ${dollars(job.price)}.`,
+    Invoice: owed > 0 ? `${dollars(owed)} is left to pay.` : 'It is fully paid.',
+    Receipt: `We received ${dollars(sold)}.${owed > 0 ? ` ${dollars(owed)} is left to pay.` : ' It is fully paid.'}`,
+  }[kind]
+  return `Hello ${job.client},\n\nHere is your ${kind.toLowerCase()} from Miss Milolo Cuisine for ${day}. ${money}\n\nThank you!\nMiss Milolo Cuisine\nTolambaka kaka\nmissmilolo.org`
 }
 
 /** WhatsApp wants the country code and digits only. Ten digits are read as a US number. */

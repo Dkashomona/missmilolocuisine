@@ -31,6 +31,8 @@ export interface Ctx {
   /** Shows the sales and expenses behind a number. */
   openList: (list: ListOf) => void
   openJob: (job?: Job, date?: string) => void
+  /** Goes to the bank check. */
+  openBank: () => void
   goJob: (id: string) => void
 }
 
@@ -57,6 +59,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   const [jobId, setJobId] = useState<string>()
   const [team, setTeam] = useState<TeamList>()
   const [sheet, setSheet] = useState<SheetState>()
+  const [bank, setBank] = useState(false)
   const [list, setList] = useState<ListOf>()
   const [toast, setToast] = useState<{ text: string; undo?: () => void }>()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -68,7 +71,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       backend.watch(name, (list) => setRows((r) => ({ ...r, [name]: list })), () => setBroken(true)),
     )
     // The app still opens when one of these cannot be read.
-    const more: CollectionName[] = backend.role === 'admin' ? ['packages', 'daysOff', 'checks', 'moves'] : ['packages', 'daysOff']
+    const more: CollectionName[] = backend.role === 'admin' ? ['packages', 'daysOff', 'business', 'checks', 'moves'] : ['packages', 'daysOff', 'business']
     for (const name of more) {
       stops.push(backend.watch(name, (list) => setRows((r) => ({ ...r, [name]: list })), () => setRows((r) => ({ ...r, [name]: [] }))))
     }
@@ -93,8 +96,8 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   if (broken) return <Glass><T role="alert">Your numbers could not be loaded. Close the app and open it again.</T></Glass>
   if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><T tone="muted">Loading your numbers…</T></Glass>
 
-  const ready: Rows = { packages: [], daysOff: [], checks: [], moves: [], entries: rows.entries, stores: rows.stores, jobs: rows.jobs }
-  for (const name of ['packages', 'daysOff', 'checks', 'moves'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
+  const ready: Rows = { packages: [], daysOff: [], business: [], checks: [], moves: [], entries: rows.entries, stores: rows.stores, jobs: rows.jobs }
+  for (const name of ['packages', 'daysOff', 'business', 'checks', 'moves'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
   const ctx: Ctx = {
     rows: ready,
     today,
@@ -107,6 +110,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     openEntry: (draft) => setSheet({ kind: 'entry', draft }),
     openList: setList,
     openJob: (job, date) => setSheet({ kind: 'job', job, date }),
+    openBank: () => { setBank(true); setTab('Reports') },
     goJob: (id) => { setTab('Catering'); setJobId(id) },
   }
 
@@ -151,13 +155,13 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
           {tab === 'Catering' && (job ? <JobPage {...ctx} job={job} onBack={() => setJobId(undefined)} /> : <Catering {...ctx} />)}
           {tab === 'Truck' && <Truck {...ctx} />}
           {tab === 'Stores' && <Stores {...ctx} />}
-          {tab === 'Reports' && <Reports {...ctx} />}
+          {tab === 'Reports' && <Reports {...ctx} bank={bank} />}
         </View>
       </ScrollView>
       <View role="navigation" accessibilityLabel="Sections" style={{ backgroundColor: '#132c38', borderTopWidth: 1, borderTopColor: color.border, paddingBottom: safe.bottom }}>
         <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row' }}>
           {TABS.map((t) => (
-            <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined) }}
+            <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined); setBank(false) }}
               style={{ flex: 1, minHeight: 54, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: t === tab ? color.gold : 'transparent' }}>
               <T small bold numberOfLines={1} tone={t === tab ? 'gold' : 'muted'}>{t}</T>
             </Pressable>

@@ -16,8 +16,8 @@ const SOLD = '#1fa37a'
 const SPENT = '#c98a1b'
 const gainOf = (t: Totals) => `${t.gain < 0 ? '−' : ''}${dollars(Math.abs(t.gain))}`
 
-export function Reports(ctx: Ctx) {
-  const [page, setPage] = useState<'Reports' | 'Bank check'>('Reports')
+export function Reports({ bank, ...ctx }: Ctx & { bank: boolean }) {
+  const [page, setPage] = useState<'Reports' | 'Bank check'>(bank ? 'Bank check' : 'Reports')
   return (
     <>
       {ctx.admin && <Segments label="Page" options={['Reports', 'Bank check']} value={page} onPick={setPage} />}

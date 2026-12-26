@@ -26,6 +26,9 @@ export function niceDay(day: string, today: string) {
   })
 }
 
+export const longDay = (day: string) =>
+  fromDay(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+
 export const niceTime = (time: string) => {
   const [h, m] = time.split(':').map(Number)
   return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
