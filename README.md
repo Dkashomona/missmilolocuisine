@@ -37,3 +37,5 @@ npm run build
 ```
 
 Colours are in `src/theme.css`.
+
+If the build tools are blocked on a computer, `npm run deploy:prebuilt` publishes the copy in `prebuilt/`. Refresh that copy with `sh scripts/make-prebuilt.sh` after changing the app.

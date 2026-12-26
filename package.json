@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --dir src",
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-missmilolo \"vitest run --dir tests\"",
-    "deploy": "node scripts/check-settings.mjs && npm run build && firebase deploy --interactive --force"
+    "deploy": "node scripts/check-settings.mjs && npm run build && firebase deploy --interactive --force",
+    "deploy:prebuilt": "node scripts/use-prebuilt.mjs && firebase deploy --interactive --force"
   },
   "dependencies": {
     "firebase": "^13.5.1",
