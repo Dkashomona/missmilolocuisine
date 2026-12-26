@@ -4,5 +4,4 @@ dist-preview
 .env
 .env.local
 .firebase
-.firebaserc
 *.log

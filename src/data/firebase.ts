@@ -1,10 +1,12 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
 import {
-  collection, deleteDoc, doc, getDoc, initializeFirestore, onSnapshot, persistentLocalCache,
+  connectAuthEmulator, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signOut, type User,
+} from 'firebase/auth'
+import {
+  collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, initializeFirestore, onSnapshot, persistentLocalCache,
   persistentMultipleTabManager, setDoc,
 } from 'firebase/firestore'
-import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage'
+import { connectStorageEmulator, deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage'
 import type { CollectionName, Collections } from '../types'
 import type { Backend, Role } from './backend'
 
@@ -24,8 +26,21 @@ const db = initializeFirestore(app, {
 })
 const storage = getStorage(app)
 
+// `npm run dev:local` runs against Firebase on this computer. Left out of real builds.
+const LOCAL = env.DEV && env.VITE_LOCAL_FIREBASE === 'yes'
+if (LOCAL) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+  connectStorageEmulator(storage, '127.0.0.1', 9199)
+}
+
 export const watchUser = (next: (user: User | null) => void) => onAuthStateChanged(auth, next)
-export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider())
+export const signIn = () =>
+  LOCAL
+    ? signInWithCredential(auth, GoogleAuthProvider.credential(
+        JSON.stringify({ sub: 'local', email: env.VITE_LOCAL_EMAIL ?? 'admin@example.com', email_verified: true }),
+      ))
+    : signInWithPopup(auth, new GoogleAuthProvider())
 export const leave = () => signOut(auth)
 
 /** Null when this person is not on the team list. */

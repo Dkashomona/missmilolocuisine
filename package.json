@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "firebase emulators:exec --only auth,firestore,storage --project demo-missmilolo \"sh scripts/dev-local.sh\"",
     "build": "tsc --noEmit && vite build",
     "build:preview": "tsc --noEmit && vite build --mode preview",
     "typecheck": "tsc --noEmit",
