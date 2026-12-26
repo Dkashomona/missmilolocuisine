@@ -47,18 +47,57 @@ export interface Job {
   id: string
   client: string
   phone?: string
+  email?: string
   date: string
   time?: string
   place?: string
   guests: number
   requests?: string
+  packageId?: string
+  /** Copied from the package, so an old quote stays right when the package changes. */
+  packageName?: string
+  includes?: string
   prepMinutes: number
   price: number
   status: JobStatus
   reminders: Reminder[]
 }
 
+/** A catering menu with a price, written by the admin. */
+export interface Package {
+  id: string
+  name: string
+  price: number
+  per: 'guest' | 'event'
+  minGuests?: number
+  includes?: string
+  active: boolean
+}
+
+export const PLACES = { bank: 'In the bank', cash: 'Cash in hand', cashApp: 'Cash App', venmo: 'Venmo', waiting: 'DoorDash and Square, not paid out yet' } as const
+export type Place = keyof typeof PLACES
+
+/** What the admin really counted on one day. */
+export type Check = { id: string; date: string; createdAt: number } & Record<Place, number>
+
+export const OUT_REASONS = ['App fees', 'Taken for home', 'Loan or debt', 'Tax', 'Lost or stolen', 'Other'] as const
+export const IN_REASONS = ['Own money put in', 'Loan received', 'Other'] as const
+
+/** Money that moved without being a sale or a business expense. */
+export interface Move {
+  id: string
+  dir: 'out' | 'in'
+  date: string
+  amount: number
+  reason: (typeof OUT_REASONS)[number] | (typeof IN_REASONS)[number]
+  note?: string
+  createdAt: number
+}
+
 export interface Collections {
+  packages: Package
+  checks: Check
+  moves: Move
   entries: Entry
   stores: Store
   jobs: Job

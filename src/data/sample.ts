@@ -1,5 +1,5 @@
 import { addDays, toDay } from '../dates'
-import type { CollectionName, Collections, Entry, Job, Store } from '../types'
+import type { Check, CollectionName, Collections, Entry, Job, Move, Package, Store } from '../types'
 import type { Backend, Member, Person, Rows, Team } from './backend'
 
 function sampleRows(): Rows {
@@ -33,7 +33,22 @@ function sampleRows(): Rows {
   const e = (x: Omit<Entry, 'id' | 'createdAt'>): Entry => ({ ...x, id: `e${++n}`, createdAt: n })
   const truck = (d: number, method: Entry['method'], amount: number) =>
     e({ kind: 'sale', side: 'truck', date: day(d), method, amount })
+  // Older weeks, so the reports have something to compare.
+  const older = Array.from({ length: 24 }, (_, i) => {
+    const ago = -9 - i * 7
+    const swing = [0, 9, 4, 14, 7, 2][i % 6] * 2500 - i * 900
+    return [
+      truck(ago, 'Square', 74000 + swing), truck(ago, 'Cash', 21500 + swing / 5), truck(ago - 1, 'DoorDash', 31000 - swing / 4),
+      e({ kind: 'expense', side: 'truck', date: day(ago), method: 'Card', storeId: 's1', category: 'Food', amount: 43000 + swing / 3 }),
+      e({ kind: 'expense', side: 'truck', date: day(ago - 1), method: 'Card', category: 'Gas', amount: 6100 }),
+      ...(i % 3 ? [] : [
+        e({ kind: 'sale', side: 'catering', date: day(ago - 2), method: 'Venmo', amount: 65000 + swing }),
+        e({ kind: 'expense', side: 'catering', date: day(ago - 3), method: 'Card', storeId: 's2', category: 'Food', amount: 24500 }),
+      ]),
+    ].map((x) => ({ ...x, amount: Math.round(x.amount) }))
+  }).flat()
   const entries: Entry[] = [
+    ...older,
     e({ kind: 'sale', side: 'catering', jobId: 'j3', date: day(-6), method: 'Venmo', amount: 78000 }),
     e({ kind: 'expense', side: 'catering', jobId: 'j3', date: day(-7), method: 'Card', storeId: 's2', category: 'Food', amount: 21460 }),
     e({ kind: 'sale', side: 'catering', jobId: 'j1', date: day(-2), method: 'Cash App', amount: 100000, note: 'Deposit' }),
@@ -44,7 +59,19 @@ function sampleRows(): Rows {
     e({ kind: 'expense', side: 'truck', date: day(0), method: 'Card', storeId: 's1', category: 'Food', amount: 13218 }),
     truck(0, 'DoorDash', 9650), truck(0, 'Square', 27300), truck(0, 'Cash', 8400),
   ]
-  return { stores, jobs, entries }
+  const packages: Package[] = [
+    { id: 'p1', name: 'Family feast', price: 2000, per: 'guest', minGuests: 30, active: true, includes: 'Pondu, grilled chicken, rice, fried plantains, one drink each' },
+    { id: 'p2', name: 'Samosa trays', price: 18000, per: 'event', active: true, includes: '3 trays of samosas with hot sauce' },
+  ]
+  const checks: Check[] = [
+    { id: 'c1', date: day(-8), bank: 150000, cash: 10000, cashApp: 0, venmo: 0, waiting: 0, createdAt: 1 },
+    { id: 'c2', date: day(0), bank: 235000, cash: 24000, cashApp: 100000, venmo: 78000, waiting: 28525, createdAt: 2 },
+  ]
+  const moves: Move[] = [
+    { id: 'm1', dir: 'out', date: day(-2), amount: 5300, reason: 'App fees', note: 'Square', createdAt: 1 },
+    { id: 'm2', dir: 'out', date: day(-1), amount: 10000, reason: 'Taken for home', createdAt: 2 },
+  ]
+  return { stores, jobs, entries, packages, checks, moves }
 }
 
 function sampleTeam(): Team {

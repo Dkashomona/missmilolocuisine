@@ -7,7 +7,8 @@ import { dollars } from '../money'
 import { jobMoney } from '../reports'
 import type { Job } from '../types'
 import { DateInput } from '../platform/DateInput'
-import { Btn, Card, Check, Facts, Field, Head, Pill, s, T, Two } from '../ui'
+import { Btn, Card, Check, Facts, Field, Fold, Head, Pill, s, T, Two } from '../ui'
+import { SendSheet } from '../SendSheet'
 import { EntryList } from './EntryList'
 
 export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () => void }) {
@@ -15,6 +16,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
   const m = jobMoney(job, rows.entries)
   const entries = rows.entries.filter((e) => e.jobId === job.id)
   const start = job.time && job.prepMinutes ? prepStart(job.date, job.time, job.prepMinutes) : undefined
+  const [send, setSend] = useState<'quote' | 'receipt'>()
   const [text, setText] = useState('')
   const [day, setDay] = useState(addDays(job.date, -1))
 
@@ -30,6 +32,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
     ['Start prep', start && `${niceDay(start.day, today)}, ${niceTime(start.time)}`],
     ['Place', job.place],
     ['Phone', job.phone],
+    ['Email', job.email],
   ]
 
   return (
@@ -53,11 +56,20 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
         </Two>
         {entries.length > 0 && <View><EntryList entries={entries} {...ctx} /></View>}
       </Card>
-      <Card title="Event">
-        <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
+      <Card title="Send to the customer">
+        <Two>
+          <Btn style={s.half} disabled={!job.price} onPress={() => setSend('quote')}>Quote</Btn>
+          <Btn style={s.half} disabled={!m.sold} onPress={() => setSend('receipt')}>Receipt</Btn>
+        </Two>
+        {!job.price && <T small tone="muted">Set the price first, with "Change".</T>}
+        {!m.sold && <T small tone="muted">The receipt opens after the first payment.</T>}
       </Card>
-      <Card title="What they asked for"><T tone={job.requests ? undefined : 'muted'}>{job.requests ?? 'Nothing written yet.'}</T></Card>
-      <Card title="Reminders">
+      <Fold title="Event">
+        <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
+      </Fold>
+      {(job.packageName || job.includes) && <Fold title="Package" note={job.packageName}><T>{job.includes ?? 'Nothing written yet.'}</T></Fold>}
+      <Fold title="What they asked for"><T tone={job.requests ? undefined : 'muted'}>{job.requests ?? 'Nothing written yet.'}</T></Fold>
+      <Fold title="Job reminders">
         {[...job.reminders].sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => (
           <Check key={r.id} first={!i} checked={r.done} title={r.text} detail={niceDay(r.date, today)}
             onChange={() => save('jobs', { ...job, reminders: job.reminders.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)) })} />
@@ -67,7 +79,8 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
           <View style={s.half}><DateInput id="reminder-day" label="Reminder day" value={day} onChange={setDay} /></View>
           <Btn disabled={!text.trim() || !day} onPress={addReminder}>Add</Btn>
         </View>
-      </Card>
+      </Fold>
+      {send && <SendSheet what={send} job={job} entries={rows.entries} onClose={() => setSend(undefined)} />}
     </>
   )
 }

@@ -3,9 +3,11 @@
 Tracks what Miss Milolo Cuisine spends and sells, for the food truck and for catering. *Tolambaka kaka.*
 
 - **Home**: gain, sales and spending for today, this week and this month, how customers paid, reminders, next jobs.
-- **Catering**: guests, what they asked for, prep time and when to start, price, payments, costs and gain for each job.
+- **Catering**: guests, what they asked for, prep time and when to start, price, payments, costs and gain for each job. The admin writes packages with a price, and a job can start from one. Quotes and receipts open in WhatsApp or email, ready to send.
 - **Truck**: food truck sales and expenses.
 - **Stores**: the places where food is bought. Only the admin changes this list.
+- **Reports**: sold and spent by day, week, month, 3 months or year, for the truck, catering or both.
+- **Bank check** (admin only): type what is in the bank, in cash and in the apps. The app compares it with what was made since the last count, takes off fees and money taken out, and shows what is still missing.
 - Receipt photos on expenses, kept in Firebase Storage.
 - People create an account with an email or Google, confirm the email, and the admin lets them in. Each device then opens with a 4-digit PIN. The PIN only locks that screen; the account protects the data.
 

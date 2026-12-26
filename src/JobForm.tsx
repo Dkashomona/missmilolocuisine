@@ -1,22 +1,40 @@
 import { useState } from 'react'
 import type { Ctx } from './App'
 import { newId } from './data/backend'
+import { packageLine, packagePrice } from './messages'
 import { moneyInput, parseMoney } from './money'
 import { DateInput } from './platform/DateInput'
 import { JOB_STATUSES, type Job } from './types'
-import { Btn, Chips, Field, Labeled, s, Sheet, T, Two } from './ui'
+import { Btn, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
 
 export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
   ctx: Ctx; job?: Job; onClose: () => void; onSave: (j: Job) => void; onDelete: (j: Job) => void
 }) {
   const [f, setF] = useState({
-    client: job?.client ?? '', phone: job?.phone ?? '', date: job?.date ?? '', time: job?.time ?? '', place: job?.place ?? '',
+    client: job?.client ?? '', phone: job?.phone ?? '', email: job?.email ?? '', includes: job?.includes ?? '', date: job?.date ?? '', time: job?.time ?? '', place: job?.place ?? '',
     guests: job?.guests ? String(job.guests) : '', requests: job?.requests ?? '', price: moneyInput(job?.price ?? 0),
     hours: job ? String(Math.floor(job.prepMinutes / 60)) : '', minutes: job ? String(job.prepMinutes % 60) : '',
   })
+  const [packId, setPackId] = useState(job?.packageId ?? '')
   const [status, setStatus] = useState(job?.status ?? 'Asking')
   const [error, setError] = useState('')
   const set = (k: keyof typeof f) => (text: string) => setF({ ...f, [k]: text })
+  const packs = ctx.rows.packages.filter((p) => p.active || p.id === packId).sort((a, b) => a.name.localeCompare(b.name))
+  const pack = packs.find((p) => p.id === packId)
+  // A job keeps the name it was saved with, also when the package is renamed or deleted.
+  const packName = packId && packId === job?.packageId ? job.packageName : pack?.name
+  const priceFor = (id: string, guests: string) => {
+    const p = packs.find((x) => x.id === id)
+    return p ? moneyInput(packagePrice(p, Number(guests) || 0)) : ''
+  }
+  const pickPack = (id: string) => {
+    setPackId(id)
+    const p = packs.find((x) => x.id === id)
+    if (p) setF({ ...f, includes: p.includes ?? '', price: priceFor(id, f.guests) })
+  }
+  // The price follows the guests until someone types their own price.
+  const setGuests = (guests: string) =>
+    setF({ ...f, guests, price: pack && (!f.price || f.price === priceFor(packId, f.guests)) ? priceFor(packId, guests) : f.price })
   const hasMoney = job && ctx.rows.entries.some((e) => e.jobId === job.id)
 
   const submit = () => {
@@ -28,8 +46,9 @@ export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
     if (price === null) return setError('Type the price like 1200 or 1,200.50')
     if ([guests, hours, minutes].some(Number.isNaN)) return setError('Guests and prep time must be whole numbers.')
     onSave({
-      id: job?.id ?? newId(), client: f.client.trim(), phone: f.phone.trim() || undefined, date: f.date,
+      id: job?.id ?? newId(), client: f.client.trim(), phone: f.phone.trim() || undefined, email: f.email.trim() || undefined, date: f.date,
       time: f.time || undefined, place: f.place.trim() || undefined, guests, requests: f.requests.trim() || undefined,
+      packageId: packId || undefined, packageName: packName || undefined, includes: f.includes.trim() || undefined,
       prepMinutes: hours * 60 + minutes, price, status, reminders: job?.reminders ?? [],
     })
   }
@@ -41,10 +60,16 @@ export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
         <Labeled label="Event day" style={s.half}><DateInput id="date" label="Event day" value={f.date} onChange={set('date')} /></Labeled>
         <Labeled label="Time" style={s.half}><DateInput id="time" label="Time" mode="time" value={f.time} onChange={set('time')} /></Labeled>
       </Two>
+      {(packs.length > 0 || packId !== '') && (
+        <Select id="package" label="Package" value={packId} onPick={pickPack}
+          options={[{ value: '', name: 'No package' }, ...(packId && !pack ? [{ value: packId, name: packName ?? '' }] : []), ...packs.map((p) => ({ value: p.id, name: `${p.name}, ${packageLine(p)}` }))]} />
+      )}
       <Two>
-        <Field id="guests" label="Guests" style={s.half} inputMode="numeric" value={f.guests} onChangeText={set('guests')} />
+        <Field id="guests" label="Guests" style={s.half} inputMode="numeric" value={f.guests} onChangeText={setGuests} />
         <Field id="price" label="Agreed price, $" style={s.half} inputMode="decimal" value={f.price} onChangeText={set('price')} />
       </Two>
+      {!!pack?.minGuests && Number(f.guests) > 0 && Number(f.guests) < pack.minGuests && <T small tone="warn">This package starts at {String(pack.minGuests)} guests.</T>}
+      {(packId !== '' || f.includes !== '') && <Field id="includes" label="What is included, change it for this customer" multiline value={f.includes} onChangeText={set('includes')} />}
       <Two>
         <Field id="hours" label="Prep hours" style={s.half} inputMode="numeric" value={f.hours} onChangeText={set('hours')} />
         <Field id="minutes" label="Prep minutes" style={s.half} inputMode="numeric" value={f.minutes} onChangeText={set('minutes')} />
@@ -52,6 +77,7 @@ export function JobForm({ ctx, job, onClose, onSave, onDelete }: {
       <Field id="requests" label="What they asked for" multiline value={f.requests} onChangeText={set('requests')} />
       <Field id="place" label="Place" value={f.place} onChangeText={set('place')} />
       <Field id="phone" label="Phone" inputMode="tel" value={f.phone} onChangeText={set('phone')} />
+      <Field id="email" label="Email" inputMode="email" autoCapitalize="none" value={f.email} onChangeText={set('email')} />
       <Chips label="Status" options={JOB_STATUSES} value={status} onPick={setStatus} />
       {error !== '' && <T tone="danger" role="alert">{error}</T>}
       <Two>

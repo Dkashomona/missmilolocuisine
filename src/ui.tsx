@@ -130,6 +130,25 @@ export const Card = ({ title, children, style }: { title?: string; children: Rea
     {children}
   </View>
 )
+
+/** Remembers which cards are open while the app runs. */
+const folds = new Map<string, boolean>()
+
+/** A card that opens and closes when its title is tapped. The note stays visible when it is closed. */
+export function Fold({ title, note, closed, children }: { title: string; note?: string; closed?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(folds.get(title) ?? !closed)
+  return (
+    <View style={[s.card, { paddingVertical: 4 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={title} aria-expanded={open} accessibilityState={{ expanded: open }}
+        onPress={() => { folds.set(title, !open); setOpen(!open) }} style={[s.between, { minHeight: 46 }]}>
+        <T h2 style={{ flex: 1 }}>{title}</T>
+        {note && <T small tone="muted">{note}</T>}
+        <T tone="gold" bold>{open ? '▴' : '▾'}</T>
+      </Pressable>
+      {open && <View style={{ gap: 10, paddingBottom: 10 }}>{children}</View>}
+    </View>
+  )
+}
 export const Two = ({ children }: { children: ReactNode }) => <View style={s.two}>{children}</View>
 export const Head = ({ children }: { children: ReactNode }) => <View style={s.between}>{children}</View>
 export const Pill = ({ children }: { children: string }) => (
@@ -246,15 +265,15 @@ export function Chips<V extends string>({ label, options, value, onPick }: {
   )
 }
 
-export function Segments<V extends string>({ options, value, onPick, label }: {
-  label: string; options: readonly V[]; value: V; onPick: (v: V) => void
+export function Segments<V extends string>({ options, value, onPick, label, small }: {
+  label: string; options: readonly V[]; value: V; onPick: (v: V) => void; small?: boolean
 }) {
   return (
     <View accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: color.dark, borderRadius: 12, padding: 4 }}>
       {options.map((o) => (
         <Pressable key={o} accessibilityRole="button" aria-pressed={o === value} accessibilityState={{ selected: o === value }} onPress={() => onPick(o)}
           style={{ flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: o === value ? '#3a3a44' : undefined }}>
-          <T bold tone={o === value ? undefined : 'muted'}>{o}</T>
+          <T bold small={small} center tone={o === value ? undefined : 'muted'}>{o}</T>
         </Pressable>
       ))}
     </View>

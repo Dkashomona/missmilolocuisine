@@ -5,7 +5,7 @@ import type { Ctx } from '../App'
 import { addDays, niceDay, niceTime, PERIODS, periodRange, type Period } from '../dates'
 import { dollars } from '../money'
 import { between, dueReminders, salesByMethod, totals } from '../reports'
-import { Bars, Btn, Card, Check, color, Pill, Ring, Row, s, Segments, T, Two } from '../ui'
+import { Bars, Btn, Card, Check, color, Fold, Pill, Ring, Row, s, Segments, T, Two } from '../ui'
 
 const WORDS: Record<Period, string> = { Today: 'today', Week: 'this week', Month: 'this month' }
 
@@ -46,13 +46,13 @@ export function Home({ rows, today, save, openEntry, goJob }: Ctx) {
         <Btn gold style={s.half} onPress={() => openEntry({ kind: 'expense' })}>Add expense</Btn>
       </Two>
       {due.length > 0 && (
-        <Card title="Reminders">
+        <Fold title="Reminders" note={String(due.length)}>
           {due.map(({ job, reminder }, i) => (
             <Check key={reminder.id} first={!i} checked={false} title={reminder.text} late={reminder.date < today}
               detail={`${reminder.date < today ? 'Late, ' : ''}${niceDay(reminder.date, today)} · ${job.client}`}
               onChange={() => save('jobs', { ...job, reminders: job.reminders.map((r) => (r.id === reminder.id ? { ...r, done: true } : r)) })} />
           ))}
-        </Card>
+        </Fold>
       )}
       <Two>
         {sides.map(([name, t]) => (
@@ -65,15 +65,15 @@ export function Home({ rows, today, save, openEntry, goJob }: Ctx) {
           </Card>
         ))}
       </Two>
-      <Card title={`How customers paid ${WORDS[period]}`}>
+      <Fold title="How customers paid" note={WORDS[period]}>
         {methods.length ? <Bars rows={methods} format={dollars} /> : <T tone="muted">No sales {WORDS[period]} yet.</T>}
-      </Card>
-      <Card title="Next catering jobs">
+      </Fold>
+      <Fold title="Next catering jobs">
         {next.length ? next.map((j, i) => (
           <Row key={j.id} first={!i} title={j.client} detail={`${niceDay(j.date, today)}${j.time ? `, ${niceTime(j.time)}` : ''} · ${j.guests} guests`}
             right={<Pill>{j.status}</Pill>} onPress={() => goJob(j.id)} />
         )) : <T tone="muted">Nothing booked yet.</T>}
-      </Card>
+      </Fold>
     </>
   )
 }

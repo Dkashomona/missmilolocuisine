@@ -9,12 +9,13 @@ import { JobForm } from './JobForm'
 import { Catering } from './screens/Catering'
 import { Home } from './screens/Home'
 import { JobPage } from './screens/JobPage'
+import { Reports } from './screens/Reports'
 import { Stores } from './screens/Stores'
 import { Truck } from './screens/Truck'
 import type { CollectionName, Collections, Entry, Job } from './types'
 import { Aurora, color, Glass, Logo, T } from './ui'
 
-const TABS = ['Home', 'Catering', 'Truck', 'Stores'] as const
+const TABS = ['Home', 'Catering', 'Truck', 'Stores', 'Reports'] as const
 type Tab = (typeof TABS)[number]
 type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job } | { kind: 'account' }
 
@@ -23,6 +24,8 @@ export interface Ctx {
   today: string
   admin: boolean
   save: <K extends CollectionName>(name: K, row: Collections[K]) => void
+  /** Deletes, with a way back. */
+  drop: <K extends CollectionName>(name: K, row: Collections[K]) => void
   openEntry: (draft: EntryDraft) => void
   openJob: (job?: Job) => void
   goJob: (id: string) => void
@@ -60,6 +63,11 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     const stops = (['entries', 'stores', 'jobs'] as const).map((name) =>
       backend.watch(name, (list) => setRows((r) => ({ ...r, [name]: list })), () => setBroken(true)),
     )
+    // The app still opens when one of these cannot be read.
+    const more: CollectionName[] = backend.role === 'admin' ? ['packages', 'checks', 'moves'] : ['packages']
+    for (const name of more) {
+      stops.push(backend.watch(name, (list) => setRows((r) => ({ ...r, [name]: list })), () => setRows((r) => ({ ...r, [name]: [] }))))
+    }
     return () => stops.forEach((stop) => stop())
   }, [backend])
   useEffect(() => backend.team?.watch(setTeam, () => setTeam(undefined)), [backend])
@@ -81,12 +89,17 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   if (broken) return <Glass><T role="alert">Your numbers could not be loaded. Close the app and open it again.</T></Glass>
   if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><T tone="muted">Loading your numbers…</T></Glass>
 
-  const ready = rows as Rows
+  const ready: Rows = { packages: [], checks: [], moves: [], entries: rows.entries, stores: rows.stores, jobs: rows.jobs }
+  for (const name of ['packages', 'checks', 'moves'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
   const ctx: Ctx = {
     rows: ready,
     today,
     admin: backend.role === 'admin',
     save,
+    drop: (name, row) => {
+      backend.remove(name, row.id).catch(() => say('That was not deleted. Try again.'))
+      say('Deleted', () => { save(name, row); say('Put back') })
+    },
     openEntry: (draft) => setSheet({ kind: 'entry', draft }),
     openJob: (job) => setSheet({ kind: 'job', job }),
     goJob: (id) => { setTab('Catering'); setJobId(id) },
@@ -101,10 +114,9 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     })
   }
   const removeJob = (job: Job) => {
-    backend.remove('jobs', job.id).catch(() => say('That was not deleted. Try again.'))
+    ctx.drop('jobs', job)
     setSheet(undefined)
     setJobId(undefined)
-    say('Deleted', () => { save('jobs', job); say('Put back') })
   }
   const asking = team?.asking.length ?? 0
   const job = ready.jobs.find((j) => j.id === jobId)
@@ -134,14 +146,15 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
           {tab === 'Catering' && (job ? <JobPage {...ctx} job={job} onBack={() => setJobId(undefined)} /> : <Catering {...ctx} />)}
           {tab === 'Truck' && <Truck {...ctx} />}
           {tab === 'Stores' && <Stores {...ctx} />}
+          {tab === 'Reports' && <Reports {...ctx} />}
         </View>
       </ScrollView>
       <View role="navigation" accessibilityLabel="Sections" style={{ backgroundColor: '#132c38', borderTopWidth: 1, borderTopColor: color.border, paddingBottom: safe.bottom }}>
         <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row' }}>
           {TABS.map((t) => (
             <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined) }}
-              style={{ flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: t === tab ? color.gold : 'transparent' }}>
-              <T small bold tone={t === tab ? 'gold' : 'muted'}>{t}</T>
+              style={{ flex: 1, minHeight: 54, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: t === tab ? color.gold : 'transparent' }}>
+              <T small bold numberOfLines={1} tone={t === tab ? 'gold' : 'muted'}>{t}</T>
             </Pressable>
           ))}
         </View>

@@ -3,7 +3,7 @@ import type { Ctx } from '../App'
 import { PERIODS, periodRange, type Period } from '../dates'
 import { dollars } from '../money'
 import { between, totals } from '../reports'
-import { Btn, Card, Facts, s, Segments, T, Two } from '../ui'
+import { Btn, Card, Facts, Fold, s, Segments, T, Two } from '../ui'
 import { EntryList } from './EntryList'
 
 export function Truck(ctx: Ctx) {
@@ -25,9 +25,9 @@ export function Truck(ctx: Ctx) {
           <Btn gold style={s.half} onPress={() => ctx.openEntry({ kind: 'expense', side: 'truck' })}>Add expense</Btn>
         </Two>
       </Card>
-      <Card title="Sales and expenses">
+      <Fold title="Sales and expenses" note={String(entries.length)}>
         {entries.length ? <EntryList entries={entries} {...ctx} /> : <T tone="muted">Nothing recorded in this period.</T>}
-      </Card>
+      </Fold>
     </>
   )
 }

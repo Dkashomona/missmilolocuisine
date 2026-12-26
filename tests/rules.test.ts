@@ -83,6 +83,27 @@ describe('who can see and change the numbers', () => {
     await assertFails(setDoc(doc(as('cook@x.com').firestore(), 'stores/s'), store))
     await assertSucceeds(getDoc(doc(as('cook@x.com').firestore(), 'stores/s')))
   })
+  it('lets the team see packages and only the admin write them', async () => {
+    const pack = { id: 'p', name: 'Feast', price: 2000, per: 'guest', active: true }
+    await assertSucceeds(setDoc(doc(as('boss@x.com').firestore(), 'packages/p'), pack))
+    await assertSucceeds(getDoc(doc(as('cook@x.com').firestore(), 'packages/p')))
+    await assertFails(setDoc(doc(as('cook@x.com').firestore(), 'packages/p'), pack))
+    await assertFails(getDoc(doc(as('stranger@x.com').firestore(), 'packages/p')))
+  })
+  it('keeps bank balances and money taken out for the admin', async () => {
+    const check = { id: 'c', date: '2026-12-26', bank: 100, cash: 0, cashApp: 0, venmo: 0, waiting: 0, createdAt: 1 }
+    const move = { id: 'm', dir: 'out', date: '2026-12-26', amount: 100, reason: 'App fees', createdAt: 1 }
+    const boss = as('boss@x.com').firestore()
+    await assertSucceeds(setDoc(doc(boss, 'checks/c'), check))
+    await assertSucceeds(setDoc(doc(boss, 'moves/m'), move))
+    await assertSucceeds(getDocs(collection(boss, 'checks')))
+    await assertFails(setDoc(doc(boss, 'checks/d'), { ...check, bank: 1.5 }))
+    await assertFails(setDoc(doc(boss, 'moves/n'), { ...move, amount: -1 }))
+    for (const name of ['checks/c', 'moves/m']) {
+      await assertFails(getDoc(doc(as('cook@x.com').firestore(), name)))
+      await assertFails(deleteDoc(doc(as('cook@x.com').firestore(), name)))
+    }
+  })
   it('refuses broken amounts', async () => {
     const db = as('cook@x.com').firestore()
     for (const amount of [0, -5, 1.5, '12']) await assertFails(setDoc(doc(db, 'entries/bad'), { ...entry, amount }))

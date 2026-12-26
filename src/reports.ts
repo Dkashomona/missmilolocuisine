@@ -21,6 +21,13 @@ export function salesByMethod(entries: Entry[]): [Method, number][] {
   return [...sums].sort((a, b) => b[1] - a[1])
 }
 
+/** Spending added up by any name, biggest first. */
+export function spendingBy(entries: Entry[], name: (e: Entry) => string): [string, number][] {
+  const sums = new Map<string, number>()
+  for (const e of entries) if (e.kind === 'expense') sums.set(name(e), (sums.get(name(e)) ?? 0) + e.amount)
+  return [...sums].sort((a, b) => b[1] - a[1])
+}
+
 export interface JobMoney extends Totals { owed: number }
 
 /** Money really received and spent on one catering job. */

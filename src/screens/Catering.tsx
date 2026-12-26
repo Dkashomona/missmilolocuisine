@@ -1,11 +1,16 @@
+import { useState } from 'react'
 import type { Ctx } from '../App'
 import { niceDay } from '../dates'
 import { dollars } from '../money'
 import { jobMoney } from '../reports'
-import type { Job } from '../types'
-import { Btn, Card, Head, Row, T } from '../ui'
+import { packageLine } from '../messages'
+import { PackageForm } from '../PackageForm'
+import type { Job, Package } from '../types'
+import { Btn, Card, Fold, Head, Row, T } from '../ui'
 
-export function Catering({ rows, today, openJob, goJob }: Ctx) {
+export function Catering({ rows, today, admin, save, drop, openJob, goJob }: Ctx) {
+  const [pack, setPack] = useState<Package | 'new'>()
+  const close = () => setPack(undefined)
   const coming = rows.jobs.filter((j) => j.date >= today && j.status !== 'Cancelled' && j.status !== 'Done').sort((a, b) => a.date.localeCompare(b.date))
   const rest = rows.jobs.filter((j) => !coming.includes(j)).sort((a, b) => b.date.localeCompare(a.date))
   const list = (jobs: Job[]) => jobs.map((j, i) => {
@@ -22,8 +27,20 @@ export function Catering({ rows, today, openJob, goJob }: Ctx) {
     <>
       <Head><T h1>Catering</T><Btn gold onPress={() => openJob()}>New job</Btn></Head>
       {!rows.jobs.length && <Card title="No catering jobs yet"><T tone="muted">Add one with the guests, what they asked for, and the prep time.</T></Card>}
-      {coming.length > 0 && <Card title="Coming up">{list(coming)}</Card>}
-      {rest.length > 0 && <Card title="Past and cancelled">{list(rest)}</Card>}
+      {coming.length > 0 && <Fold title="Coming up" note={String(coming.length)}>{list(coming)}</Fold>}
+      {rest.length > 0 && <Fold title="Past and cancelled" note={String(rest.length)} closed>{list(rest)}</Fold>}
+      <Fold title="Packages" note={String(rows.packages.length)}>
+        {[...rows.packages].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)).map((p, i) => (
+          <Row key={p.id} first={!i} faded={!p.active} title={p.name} detail={[!p.active && 'Hidden', p.includes].filter(Boolean).join(' · ')}
+            onPress={admin ? () => setPack(p) : undefined} right={<T small bold style={{ maxWidth: 130, textAlign: 'right' }}>{packageLine(p)}</T>} />
+        ))}
+        {!rows.packages.length && <T tone="muted">{admin ? 'Write your menus here with a price. Then pick one when you make a job.' : 'The admin has not written any packages yet.'}</T>}
+        {admin && <Btn onPress={() => setPack('new')}>New package</Btn>}
+      </Fold>
+      {pack && (
+        <PackageForm pack={pack === 'new' ? undefined : pack} onClose={close}
+          onSave={(p) => { save('packages', p); close() }} onDelete={(p) => { drop('packages', p); close() }} />
+      )}
     </>
   )
 }

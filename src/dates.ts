@@ -45,6 +45,39 @@ export function prepStart(day: string, time: string, minutes: number) {
   return { day: toDay(d), time: `${pad(d.getHours())}:${pad(d.getMinutes())}` }
 }
 
+export const UNITS = ['Day', 'Week', 'Month', '3 months', 'Year'] as const
+export type Unit = (typeof UNITS)[number]
+
+/** First and last day of the day, week, month, quarter or year that holds this day. */
+export function unitRange(unit: Unit, day: string): [string, string] {
+  if (unit === 'Day') return [day, day]
+  if (unit === 'Week' || unit === 'Month') return periodRange(unit, day)
+  const d = fromDay(day)
+  const [start, months] = unit === 'Year' ? [0, 12] : [Math.floor(d.getMonth() / 3) * 3, 3]
+  return [toDay(new Date(d.getFullYear(), start, 1)), toDay(new Date(d.getFullYear(), start + months, 0))]
+}
+
+/** The last `count` units in time order, ending `back` units before today's. */
+export function lastUnits(unit: Unit, today: string, count: number, back = 0) {
+  const list: [string, string][] = []
+  let range = unitRange(unit, today)
+  for (let i = 0; i < back + count; i++) {
+    if (i >= back) list.unshift(range)
+    range = unitRange(unit, addDays(range[0], -1))
+  }
+  return list
+}
+
+export function unitName(unit: Unit, [from, to]: [string, string], short = false) {
+  const show = (day: string, o: Intl.DateTimeFormatOptions) => fromDay(day).toLocaleDateString('en-US', o)
+  if (unit === 'Year') return from.slice(0, 4)
+  if (unit === 'Month') return show(from, short ? { month: 'short' } : { month: 'long', year: 'numeric' })
+  if (unit === '3 months') return short ? show(from, { month: 'short' }) : `${show(from, { month: 'short' })} to ${show(to, { month: 'short', year: 'numeric' })}`
+  if (short) return show(from, { month: 'numeric', day: 'numeric' })
+  if (unit === 'Day') return show(from, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+  return `${show(from, { month: 'short', day: 'numeric' })} to ${show(to, { month: 'short', day: 'numeric', year: 'numeric' })}`
+}
+
 export const PERIODS = ['Today', 'Week', 'Month'] as const
 export type Period = (typeof PERIODS)[number]
 
