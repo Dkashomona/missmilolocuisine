@@ -70,6 +70,7 @@ export interface Package {
   price: number
   per: 'guest' | 'event'
   minGuests?: number
+  /** One item on each line. */
   includes?: string
   active: boolean
 }

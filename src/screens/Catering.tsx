@@ -3,7 +3,7 @@ import type { Ctx } from '../App'
 import { niceDay } from '../dates'
 import { dollars } from '../money'
 import { jobMoney } from '../reports'
-import { packageLine } from '../messages'
+import { itemsOf, packageLine } from '../messages'
 import { Calendar } from './Calendar'
 import { PackageForm } from '../PackageForm'
 import type { Job, Package } from '../types'
@@ -34,7 +34,7 @@ export function Catering(ctx: Ctx) {
       {rest.length > 0 && <Fold title="Past and cancelled" note={String(rest.length)} closed>{list(rest)}</Fold>}
       <Fold title="Packages" note={String(rows.packages.length)}>
         {[...rows.packages].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)).map((p, i) => (
-          <Row key={p.id} first={!i} faded={!p.active} title={p.name} detail={[!p.active && 'Hidden', p.includes].filter(Boolean).join(' · ')}
+          <Row key={p.id} first={!i} faded={!p.active} title={p.name} detail={[!p.active && 'Hidden', itemsOf(p.includes).join(', ')].filter(Boolean).join(' · ')}
             onPress={admin ? () => setPack(p) : undefined} right={<T small bold style={{ maxWidth: 130, textAlign: 'right' }}>{packageLine(p)}</T>} />
         ))}
         {!rows.packages.length && <T tone="muted">{admin ? 'Write your menus here with a price. Then pick one when you make a job.' : 'The admin has not written any packages yet.'}</T>}

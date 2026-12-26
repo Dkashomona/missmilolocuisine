@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode, type Ref } from 'react'
 import {
   Image, ImageBackground, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-  type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
+  type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Text as SvgText } from 'react-native-svg'
@@ -246,7 +246,7 @@ export const Labeled = ({ label, children, style }: { label: string; children: R
   <View style={[{ gap: 4 }, style]}><T small tone="muted">{label}</T>{children}</View>
 )
 
-export const Field = ({ label, style, look, ...rest }: Omit<TextInputProps, 'style'> & { label: string; style?: StyleProp<ViewStyle>; look?: StyleProp<TextStyle> }) => (
+export const Field = ({ label, style, look, ...rest }: Omit<TextInputProps, 'style'> & { ref?: Ref<TextInputInstance>; label: string; style?: StyleProp<ViewStyle>; look?: StyleProp<TextStyle> }) => (
   <Labeled label={label} style={style}>
     <TextInput accessibilityLabel={label} placeholderTextColor={color.faint} keyboardAppearance="dark" {...rest}
       style={[inputLook, rest.multiline && { minHeight: 88, textAlignVertical: 'top' }, look]} />

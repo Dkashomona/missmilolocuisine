@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Ctx } from './App'
 import { busyText } from './calendar'
 import { newId } from './data/backend'
+import { fromItems, ItemsField, toItems } from './ItemsField'
 import { packageLine, packagePrice } from './messages'
 import { moneyInput, parseMoney } from './money'
 import { DateInput } from './platform/DateInput'
@@ -12,11 +13,12 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
   ctx: Ctx; job?: Job; date?: string; onClose: () => void; onSave: (j: Job) => void; onDelete: (j: Job) => void
 }) {
   const [f, setF] = useState({
-    client: job?.client ?? '', phone: job?.phone ?? '', email: job?.email ?? '', includes: job?.includes ?? '', date: job?.date ?? date ?? '', time: job?.time ?? '', place: job?.place ?? '',
+    client: job?.client ?? '', phone: job?.phone ?? '', email: job?.email ?? '', date: job?.date ?? date ?? '', time: job?.time ?? '', place: job?.place ?? '',
     guests: job?.guests ? String(job.guests) : '', requests: job?.requests ?? '', price: moneyInput(job?.price ?? 0),
     hours: job ? String(Math.floor(job.prepMinutes / 60)) : '', minutes: job ? String(job.prepMinutes % 60) : '',
   })
   const [packId, setPackId] = useState(job?.packageId ?? '')
+  const [includes, setIncludes] = useState(() => toItems(job?.includes))
   const [status, setStatus] = useState(job?.status ?? 'Asking')
   const [error, setError] = useState('')
   const set = (k: keyof typeof f) => (text: string) => setF({ ...f, [k]: text })
@@ -31,7 +33,9 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
   const pickPack = (id: string) => {
     setPackId(id)
     const p = packs.find((x) => x.id === id)
-    if (p) setF({ ...f, includes: p.includes ?? '', price: priceFor(id, f.guests) })
+    if (!p) return
+    setIncludes(toItems(p.includes))
+    setF({ ...f, price: priceFor(id, f.guests) })
   }
   // The price follows the guests until someone types their own price.
   const setGuests = (guests: string) =>
@@ -50,7 +54,7 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
     onSave({
       id: job?.id ?? newId(), client: f.client.trim(), phone: f.phone.trim() || undefined, email: f.email.trim() || undefined, date: f.date,
       time: f.time || undefined, place: f.place.trim() || undefined, guests, requests: f.requests.trim() || undefined,
-      packageId: packId || undefined, packageName: packName || undefined, includes: f.includes.trim() || undefined,
+      packageId: packId || undefined, packageName: packName || undefined, includes: fromItems(includes),
       prepMinutes: hours * 60 + minutes, price, status, reminders: job?.reminders ?? [],
     })
   }
@@ -72,7 +76,7 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
         <Field id="price" label="Agreed price, $" style={s.half} inputMode="decimal" value={f.price} onChangeText={set('price')} />
       </Two>
       {!!pack?.minGuests && Number(f.guests) > 0 && Number(f.guests) < pack.minGuests && <T small tone="warn">This package starts at {String(pack.minGuests)} guests.</T>}
-      {(packId !== '' || f.includes !== '') && <Field id="includes" label="What is included, change it for this customer" multiline value={f.includes} onChangeText={set('includes')} />}
+      <ItemsField id="includes" label="What is included for this customer" value={includes} onChange={setIncludes} />
       <Two>
         <Field id="hours" label="Prep hours" style={s.half} inputMode="numeric" value={f.hours} onChangeText={set('hours')} />
         <Field id="minutes" label="Prep minutes" style={s.half} inputMode="numeric" value={f.minutes} onChangeText={set('minutes')} />

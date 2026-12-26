@@ -4,6 +4,7 @@ import type { Ctx } from '../App'
 import { newId } from '../data/backend'
 import { addDays, niceDay, niceMinutes, niceTime, prepStart } from '../dates'
 import { dollars } from '../money'
+import { itemsOf } from '../messages'
 import { jobMoney } from '../reports'
 import type { Entry, Job } from '../types'
 import { DateInput } from '../platform/DateInput'
@@ -68,7 +69,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
       <Fold title="Event">
         <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
       </Fold>
-      {(job.packageName || job.includes) && <Fold title="Package" note={job.packageName}><T>{job.includes ?? 'Nothing written yet.'}</T></Fold>}
+      {(job.packageName || job.includes) && <Fold title="What is included" note={job.packageName}>{job.includes ? itemsOf(job.includes).map((x, i) => <T key={i}>• {x}</T>) : <T tone="muted">Nothing written yet.</T>}</Fold>}
       <Fold title="What they asked for"><T tone={job.requests ? undefined : 'muted'}>{job.requests ?? 'Nothing written yet.'}</T></Fold>
       <Fold title="Job reminders">
         {[...job.reminders].sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => (

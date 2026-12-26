@@ -7,6 +7,9 @@ const longDay = (day: string) => fromDay(day).toLocaleDateString('en-US', { week
 const HEAD = 'Miss Milolo Cuisine'
 const FOOT = 'Tolambaka kaka\nmissmilolo.org'
 
+/** What a package includes is kept as text with one item on each line. */
+export const itemsOf = (text?: string) => (text ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
+
 const lines = (list: (string | false | undefined)[]) => list.filter((l) => l !== false && l !== undefined).join('\n')
 
 const event = (job: Job) => [
@@ -17,10 +20,11 @@ const event = (job: Job) => [
 
 export function quoteText(job: Job, entries: Entry[]) {
   const { sold, owed } = jobMoney(job, entries)
+  const items = itemsOf(job.includes)
   return lines([
     HEAD, `Catering quote for ${job.client}`, '', ...event(job).map((l) => l || undefined), '',
     !!job.packageName && `Package: ${job.packageName}`,
-    !!job.includes && `Included: ${job.includes}`,
+    ...(items.length ? ['Included:', ...items.map((x) => `- ${x}`)] : []),
     !!job.requests && `You asked for: ${job.requests}`,
     !!(job.packageName || job.includes || job.requests) && '',
     `Price: ${dollars(job.price)}`,

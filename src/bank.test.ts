@@ -48,12 +48,12 @@ describe('report periods', () => {
 describe('messages to customers', () => {
   const job: Job = {
     id: 'j', client: 'Ada', date: '2026-12-29', time: '16:00', guests: 40, prepMinutes: 0, price: 80000, status: 'Booked', reminders: [],
-    packageName: 'Feast', includes: 'Pondu, rice',
+    packageName: 'Feast', includes: 'Pondu\nRice',
   }
   const paid = [entry({ jobId: 'j', side: 'catering', amount: 30000, method: 'Venmo' }), entry({ jobId: 'j', side: 'catering', kind: 'expense', amount: 999 })]
   it('puts the price and what is left in both', () => {
     const q = quoteText(job, paid)
-    for (const x of ['Catering quote for Ada', 'Package: Feast', 'Included: Pondu, rice', 'Price: $800.00', 'Left to pay: $500.00']) expect(q).toContain(x)
+    for (const x of ['Catering quote for Ada', 'Package: Feast', 'Included:\n- Pondu\n- Rice', 'Price: $800.00', 'Left to pay: $500.00']) expect(q).toContain(x)
     expect(q).not.toMatch(/undefined|false|9\.99/)
     expect(quoteText({ ...job, guests: 0 }, [])).not.toMatch(/Guests|paid/)
     const r = receiptText(job, paid)

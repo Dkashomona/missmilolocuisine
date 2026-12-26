@@ -60,8 +60,8 @@ function sampleRows(): Rows {
     truck(0, 'DoorDash', 9650), truck(0, 'Square', 27300), truck(0, 'Cash', 8400),
   ]
   const packages: Package[] = [
-    { id: 'p1', name: 'Family feast', price: 2000, per: 'guest', minGuests: 30, active: true, includes: 'Pondu, grilled chicken, rice, fried plantains, one drink each' },
-    { id: 'p2', name: 'Samosa trays', price: 18000, per: 'event', active: true, includes: '3 trays of samosas with hot sauce' },
+    { id: 'p1', name: 'Family feast', price: 2000, per: 'guest', minGuests: 30, active: true, includes: 'Pondu\nGrilled chicken\nRice\nFried plantains\nOne drink each' },
+    { id: 'p2', name: 'Samosa trays', price: 18000, per: 'event', active: true, includes: '3 trays of samosas\nHot sauce' },
   ]
   const checks: Check[] = [
     { id: 'c1', date: day(-8), bank: 150000, cash: 10000, cashApp: 0, venmo: 0, waiting: 0, createdAt: 1 },
