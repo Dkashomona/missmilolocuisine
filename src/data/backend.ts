@@ -1,4 +1,4 @@
-import { randomUUID } from 'expo-crypto'
+import { getRandomBytes } from 'expo-crypto'
 import type { CollectionName, Collections } from '../types'
 
 export type Role = 'admin' | 'staff'
@@ -39,4 +39,5 @@ export interface Backend {
   signOut?(): Promise<void>
 }
 
-export const newId = () => randomUUID()
+/** Not randomUUID, because browsers leave that out on plain http. */
+export const newId = () => Array.from(getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('')
