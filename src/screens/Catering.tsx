@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { Ctx } from '../App'
+import { BusinessForm } from '../BusinessForm'
 import { niceDay } from '../dates'
-import { dollars } from '../money'
+import { dollars, percent } from '../money'
 import { jobMoney } from '../reports'
 import { itemsOf, packageLine } from '../messages'
 import { Calendar } from './Calendar'
@@ -12,6 +13,8 @@ import { Btn, Card, Fold, Head, Row, T } from '../ui'
 export function Catering(ctx: Ctx) {
   const { rows, today, admin, save, drop, openJob, goJob } = ctx
   const [pack, setPack] = useState<Package | 'new'>()
+  const [details, setDetails] = useState(false)
+  const business = rows.business.find((b) => b.id === 'main')
   const close = () => setPack(undefined)
   const coming = rows.jobs.filter((j) => j.date >= today && j.status !== 'Cancelled' && j.status !== 'Done').sort((a, b) => a.date.localeCompare(b.date))
   const rest = rows.jobs.filter((j) => !coming.includes(j)).sort((a, b) => b.date.localeCompare(a.date))
@@ -40,6 +43,8 @@ export function Catering(ctx: Ctx) {
         {!rows.packages.length && <T tone="muted">{admin ? 'Write your menus here with a price. Then pick one when you make a job.' : 'The admin has not written any packages yet.'}</T>}
         {admin && <Btn onPress={() => setPack('new')}>New package</Btn>}
       </Fold>
+      {admin && <Btn onPress={() => setDetails(true)}>{`Business details and tax${business?.taxRate ? `, ${percent(business.taxRate)}` : ''}`}</Btn>}
+      {details && <BusinessForm business={business} onClose={() => setDetails(false)} onSave={(b) => { save('business', b); setDetails(false) }} />}
       {pack && (
         <PackageForm pack={pack === 'new' ? undefined : pack} onClose={close}
           onSave={(p) => { save('packages', p); close() }} onDelete={(p) => { drop('packages', p); close() }} />

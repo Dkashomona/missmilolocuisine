@@ -32,7 +32,7 @@ export function compareMoney(entries: Entry[], moves: Move[], checks: Check[], o
   const sums = new Map<string, number>()
   for (const m of counted) sums.set(m.reason, (sums.get(m.reason) ?? 0) + (m.dir === 'in' ? m.amount : -m.amount))
   const moved = [...sums]
-  const expected = (opening ? checkTotal(opening) : 0) + made.gain + moved.reduce((sum, [, n]) => sum + n, 0)
+  const expected = (opening ? checkTotal(opening) : 0) + made.gain + made.tax + moved.reduce((sum, [, n]) => sum + n, 0)
   const found = checkTotal(latest)
   return { latest, opening, entries: used, made, moves: counted, moved, expected, found, missing: expected - found }
 }

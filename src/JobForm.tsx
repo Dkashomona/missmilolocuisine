@@ -4,10 +4,11 @@ import { busyText } from './calendar'
 import { newId } from './data/backend'
 import { fromItems, ItemsField, toItems } from './ItemsField'
 import { packageLine, packagePrice } from './messages'
-import { moneyInput, parseMoney } from './money'
+import { dollars, moneyInput, parseMoney, percent } from './money'
 import { DateInput } from './platform/DateInput'
+import { jobTax } from './reports'
 import { JOB_STATUSES, type Job } from './types'
-import { Btn, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
+import { Btn, Check, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
 
 export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
   ctx: Ctx; job?: Job; date?: string; onClose: () => void; onSave: (j: Job) => void; onDelete: (j: Job) => void
@@ -18,6 +19,9 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
     hours: job ? String(Math.floor(job.prepMinutes / 60)) : '', minutes: job ? String(job.prepMinutes % 60) : '',
   })
   const [packId, setPackId] = useState(job?.packageId ?? '')
+  const offered = job?.taxRate || ctx.rows.business.find((b) => b.id === 'main')?.taxRate
+  // On for a new job when the admin set a tax. An old job stays as it was.
+  const [taxed, setTaxed] = useState(job ? !!job.taxRate : !!offered)
   const [includes, setIncludes] = useState(() => toItems(job?.includes))
   const [status, setStatus] = useState(job?.status ?? 'Asking')
   const [error, setError] = useState('')
@@ -40,6 +44,7 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
   // The price follows the guests until someone types their own price.
   const setGuests = (guests: string) =>
     setF({ ...f, guests, price: pack && (!f.price || f.price === priceFor(packId, f.guests)) ? priceFor(packId, guests) : f.price })
+  const typed = parseMoney(f.price) ?? 0
   const busy = f.date ? busyText(f.date, ctx.rows, job?.id) : ''
   const hasMoney = job && ctx.rows.entries.some((e) => e.jobId === job.id)
 
@@ -55,7 +60,7 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
       id: job?.id ?? newId(), client: f.client.trim(), phone: f.phone.trim() || undefined, email: f.email.trim() || undefined, date: f.date,
       time: f.time || undefined, place: f.place.trim() || undefined, guests, requests: f.requests.trim() || undefined,
       packageId: packId || undefined, packageName: packName || undefined, includes: fromItems(includes),
-      prepMinutes: hours * 60 + minutes, price, status, reminders: job?.reminders ?? [],
+      prepMinutes: hours * 60 + minutes, price, taxRate: taxed ? offered : undefined, status, reminders: job?.reminders ?? [],
     })
   }
 
@@ -75,6 +80,10 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
         <Field id="guests" label="Guests" style={s.half} inputMode="numeric" value={f.guests} onChangeText={setGuests} />
         <Field id="price" label="Agreed price, $" style={s.half} inputMode="decimal" value={f.price} onChangeText={set('price')} />
       </Two>
+      {!!offered && (
+        <Check first choice checked={taxed} title={`Add ${percent(offered)} sales tax`} onChange={() => setTaxed(!taxed)}
+          detail={taxed ? `The customer pays ${dollars(typed + jobTax({ price: typed, taxRate: offered }))}` : 'No tax on this job'} />
+      )}
       {!!pack?.minGuests && Number(f.guests) > 0 && Number(f.guests) < pack.minGuests && <T small tone="warn">This package starts at {String(pack.minGuests)} guests.</T>}
       <ItemsField id="includes" label="What is included for this customer" value={includes} onChange={setIncludes} />
       <Two>

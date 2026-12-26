@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import type { Ctx } from '../App'
 import { lastUnits, unitName, UNITS, type Unit } from '../dates'
+import { exportCsv } from '../export'
 import { dollars } from '../money'
+import { canShare, saveFile, shareFile } from '../platform/share-file'
 import { between, inside, salesByMethod, spendingBy, totals, type Totals } from '../reports'
 import type { Entry } from '../types'
 import { Bars, Btn, Card, Facts, Fold, Head, Row, Segments, T } from '../ui'
@@ -43,6 +45,13 @@ function Evolution({ rows, today, openList }: Ctx) {
   const storeName = (e: Entry) => (e.storeId && store.get(e.storeId)) || 'No store'
   const show = (title: string, pick: (e: Entry) => boolean, range = now.range) =>
     openList({ title: `${title}, ${unitName(unit, range)}`, pick: (e) => inside(e, range) && (side === 'All' || e.side === (side === 'Catering' ? 'catering' : 'truck')) && pick(e) })
+  const [problem, setProblem] = useState('')
+  const exportRows = async (kind: Entry['kind']) => {
+    setProblem('')
+    const name = `Miss Milolo ${side === 'All' ? '' : `${side.toLowerCase()} `}${kind === 'sale' ? 'sales' : 'expenses'} ${now.range[0]} to ${now.range[1]}.csv`
+    const bytes = new TextEncoder().encode(exportCsv(kind, now.entries, rows.stores, rows.jobs))
+    try { await (canShare(bytes, name) ? shareFile(bytes, name, '') : saveFile(bytes, name)) } catch { setProblem('The file could not be made on this device.') }
+  }
   const move = (n: number) => { setBack(back + n); setPicked(undefined) }
 
   return (
@@ -66,10 +75,19 @@ function Evolution({ rows, today, openList }: Ctx) {
           { name: now.gain < 0 ? 'Loss' : 'Gain', value: dollars(Math.abs(now.gain)), tone: now.gain < 0 ? 'danger' : 'good' },
           { name: 'Sold', value: dollars(now.sold), onPress: () => show('Sold', (e) => e.kind === 'sale') },
           { name: 'Spent', value: dollars(now.spent), onPress: () => show('Spent', (e) => e.kind === 'expense') },
+          ...(now.tax ? [{ name: 'Tax collected, not in the gain', value: dollars(now.tax) }] : []),
           { name: `${BEFORE[unit]}, gain`, value: gainOf(last), onPress: () => show(side, () => true, last.range) },
         ]} />
         {now.range[1] >= today && unit !== 'Day' && <T small tone="muted">This {unit === '3 months' ? 'period' : unit.toLowerCase()} is not over yet.</T>}
       </Card>
+      <Fold title="Export" closed>
+        <T small tone="muted">Makes a file for {unitName(unit, now.range)}{side === 'All' ? '' : `, ${side.toLowerCase()} only`}. It opens in Excel or Google Sheets.</T>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Btn style={{ flex: 1 }} disabled={!now.sold} label="Export sales" onPress={() => exportRows('sale')}>Sales</Btn>
+          <Btn style={{ flex: 1 }} disabled={!now.spent} label="Export expenses" onPress={() => exportRows('expense')}>Expenses</Btn>
+        </View>
+        {problem !== '' && <T tone="danger" role="alert">{problem}</T>}
+      </Fold>
       <Fold title="How customers paid">
         {now.sold ? <Bars rows={salesByMethod(now.entries)} format={dollars} onOpen={(m) => show(`${m} sales`, (e) => e.kind === 'sale' && e.method === m)} /> : <T tone="muted">No sales in this time.</T>}
       </Fold>

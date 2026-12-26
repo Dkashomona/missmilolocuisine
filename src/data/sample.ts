@@ -13,7 +13,7 @@ function sampleRows(): Rows {
   const jobs: Job[] = [
     {
       id: 'j1', client: 'Wedding, Sarah and Paul', phone: '(859) 555-0142', email: 'sarah@example.com', date: day(3), time: '16:00',
-      place: 'Garden hall', guests: 120, prepMinutes: 420, price: 240000, status: 'Booked',
+      place: 'Garden hall', guests: 120, prepMinutes: 420, price: 240000, taxRate: 600, status: 'Booked',
       packageId: 'p1', packageName: 'Family feast', includes: 'Pondu\nFumbwa\nGrilled goat\nGrilled chicken\nRice\nFried plantains\nOne drink each',
       requests: 'Pondu, fumbwa, grilled goat, fried plantains. 15 vegetarian plates. No peanuts.',
       reminders: [
@@ -72,7 +72,7 @@ function sampleRows(): Rows {
     { id: 'm1', dir: 'out', date: day(-2), amount: 5300, reason: 'App fees', note: 'Square', createdAt: 1 },
     { id: 'm2', dir: 'out', date: day(-1), amount: 10000, reason: 'Taken for home', createdAt: 2 },
   ]
-  const business: Business[] = [{ id: 'main', phone: '(859) 555-0100', email: 'hello@example.com', address: 'Lexington, Kentucky', howToPay: 'Cash App: $sample\nVenmo: @sample\nCash or card on the day', terms: 'Sample note. Write your own, for example about the deposit.' }]
+  const business: Business[] = [{ id: 'main', phone: '(859) 555-0100', email: 'hello@example.com', address: 'Lexington, Kentucky', howToPay: 'Cash App: $sample\nVenmo: @sample\nCash or card on the day', taxRate: 600, terms: 'Sample note. Write your own, for example about the deposit.' }]
   const daysOff: DayOff[] = [{ id: day(6), note: 'Food truck at the market' }]
   return { stores, jobs, entries, daysOff, business, packages, checks, moves }
 }

@@ -1,5 +1,14 @@
 const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
+/** 600 is shown as 6%. */
+export const percent = (rate: number) => `${rate / 100}%`
+/** Reads "6" or "6.25%". Gives null for anything that is not a tax between 0 and 100. */
+export function parsePercent(text: string) {
+  const clean = text.trim().replace(/\s*%$/, '').replace(',', '.')
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(clean)) return null
+  return Math.round(Number(clean) * 100)
+}
+
 export const dollars = (cents: number) => fmt.format(cents / 100)
 
 /** "1,234.5" or "$12" to cents. Null when it is not a plain amount. */

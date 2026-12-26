@@ -48,13 +48,13 @@ describe('totals', () => {
     entry({ side: 'catering', jobId: 'j', kind: 'expense', amount: 15000, method: 'Card', storeId: 's', date: '2026-12-20' }),
   ]
   it('is what came in minus what went out', () => {
-    expect(totals(between(entries, ['2026-12-26', '2026-12-26']))).toEqual({ sold: 7000, spent: 3000, gain: 4000 })
+    expect(totals(between(entries, ['2026-12-26', '2026-12-26']))).toMatchObject({ sold: 7000, spent: 3000, gain: 4000 })
   })
   it('counts only sales by payment method', () => {
     expect(salesByMethod(entries)).toEqual([['Venmo', 40000], ['Square', 5000], ['Cash', 2000]])
   })
   it('follows one job and what is still owed', () => {
-    expect(jobMoney(job, entries)).toEqual({ sold: 40000, spent: 15000, gain: 25000, owed: 50000 })
+    expect(jobMoney(job, entries)).toMatchObject({ sold: 40000, spent: 15000, gain: 25000, owed: 50000 })
     expect(jobMoney({ ...job, status: 'Cancelled' }, entries).owed).toBe(0)
   })
   it('sums a store across truck and catering', () => {

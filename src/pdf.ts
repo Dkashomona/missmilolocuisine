@@ -2,7 +2,7 @@ import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf
 import { longDay, niceTime } from './dates'
 import { LOGO_JPG } from './logo-data'
 import { itemsOf, packagePrice, type DocKind } from './messages'
-import { dollars } from './money'
+import { dollars, percent } from './money'
 import { jobMoney, newestFirst } from './reports'
 import type { Business, Entry, Job, Package } from './types'
 
@@ -88,7 +88,7 @@ export async function makePdf({ kind, job, entries, packages, business, today }:
   }
   const heading = (text: string, x = EDGE) => put(text.toUpperCase(), x, y, { size: 8.5, font: bold, color: RED })
 
-  const { sold, owed } = jobMoney(job, entries)
+  const { sold, owed, taxDue: tax, total } = jobMoney(job, entries)
   const payments = entries.filter((e) => e.jobId === job.id && e.kind === 'sale').sort(newestFirst).reverse()
 
   // Top
@@ -179,8 +179,14 @@ export async function makePdf({ kind, job, entries, packages, business, today }:
   }
 
   // Money
-  const sums: [string, string][] = (kind === 'Quote' && !sold) || !job.price ? [] : [['Price', dollars(job.price)], ['Paid', dollars(sold)]]
-  const last: [string, string] = kind === 'Quote' && !sold ? ['Total', dollars(job.price)] : !job.price ? ['Paid', dollars(sold)] : owed > 0 ? ['Left to pay', dollars(owed)] : ['Paid in full', dollars(sold)]
+  const unpaid = kind === 'Quote' && !sold
+  const sums: [string, string][] = !job.price ? [] : [
+    ...(tax || !unpaid ? [['Price', dollars(job.price)] as [string, string]] : []),
+    ...(tax ? [[`Sales tax, ${percent(job.taxRate!)}`, dollars(tax)] as [string, string]] : []),
+    ...(tax && !unpaid ? [['Total', dollars(total)] as [string, string]] : []),
+    ...(unpaid ? [] : [['Paid', dollars(sold)] as [string, string]]),
+  ]
+  const last: [string, string] = unpaid ? ['Total', dollars(total)] : !job.price ? ['Paid', dollars(sold)] : owed > 0 ? ['Left to pay', dollars(owed)] : ['Paid in full', dollars(sold)]
   need(sums.length * 18 + 50)
   const left = RIGHT - 230
   for (const [name, value] of sums) { put(name, left + 12, y, { color: SOFT }); put(value, RIGHT - 12, y, { right: true }); y -= 18 }

@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import type { Ctx } from '../App'
 import { newId } from '../data/backend'
 import { addDays, niceDay, niceMinutes, niceTime, prepStart } from '../dates'
-import { dollars } from '../money'
+import { dollars, percent } from '../money'
 import { itemsOf, type DocKind } from '../messages'
 import { jobMoney } from '../reports'
 import type { Entry, Job } from '../types'
@@ -49,7 +49,9 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
           { name: m.gain < 0 ? 'Loss so far' : 'Gain so far', value: dollars(Math.abs(m.gain)), tone: m.gain < 0 ? 'danger' : 'good' },
           { name: 'Received', value: dollars(m.sold), onPress: show(`Received from ${job.client}`, 'sale') },
           { name: 'Spent', value: dollars(m.spent), onPress: show(`Spent for ${job.client}`, 'expense') },
-          { name: 'Agreed price', value: job.price ? dollars(job.price) : 'Not set' },
+          { name: m.taxDue ? 'Price before tax' : 'Agreed price', value: job.price ? dollars(job.price) : 'Not set' },
+          ...(m.taxDue ? [{ name: `Sales tax, ${percent(job.taxRate!)}`, value: dollars(m.taxDue) }, { name: 'Price with tax', value: dollars(m.total) }] : []),
+          ...(m.tax ? [{ name: 'Tax received, not in the gain', value: dollars(m.tax) }] : []),
           ...(m.owed > 0 ? [{ name: 'Still to receive', value: dollars(m.owed), tone: 'warn' as const }] : []),
         ]} />
         <Two>

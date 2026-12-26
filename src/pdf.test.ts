@@ -13,6 +13,7 @@ const pages = async (more: Partial<PdfInput>) => (await PDFDocument.load(await m
 
 it('makes every kind, with or without details', async () => {
   for (const kind of ['Quote', 'Invoice', 'Receipt'] as const) expect(await pages({ kind })).toBe(1)
+  expect(await pages({ job: { ...job, taxRate: 600 }, entries: [] })).toBe(1)
   expect(await pages({ business: { id: 'main', phone: '1', howToPay: 'Cash App: $x\nVenmo', terms: 'Deposit' } })).toBe(1)
   expect(await pages({ job: { ...job, price: 0, guests: 0, includes: undefined, packageName: undefined }, kind: 'Receipt' })).toBe(1)
 })

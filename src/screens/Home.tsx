@@ -44,9 +44,10 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 4, marginTop: 10 }}>
               <Part name="Sold" dot={color.good} value={dollars(all.sold)} onPress={() => show('Sold', (e) => e.kind === 'sale')} />
               <Part name="Spent" dot={color.gold} value={dollars(all.spent)} onPress={() => show('Spent', (e) => e.kind === 'expense')} />
+              {all.tax > 0 && <Part name="Tax" dot={color.muted} value={dollars(all.tax)} onPress={() => show('Sales with tax', (e) => !!e.tax)} />}
             </View>
           </View>
-          <Ring sold={all.sold} spent={all.spent} />
+          <Ring sold={all.sold - all.tax} spent={all.spent} />
         </View>
       </LinearGradient>
       <Two>

@@ -8,6 +8,8 @@ Tracks what Miss Milolo Cuisine spends and sells, for the food truck and for cat
 - **Stores**: the places where food is bought. Only the admin changes this list.
 - **Reports**: sold and spent by day, week, month, 3 months or year, for the truck, catering or both.
 - **Bank check** (admin only): type what is in the bank, in cash and in the apps. The app compares it with what was made since the last count, takes off fees and money taken out, and shows what is still missing.
+- **Export**, on the Reports page: the sales or the expenses of the chosen time as a file for Excel.
+- Sales tax for catering: the admin sets the rate, and each job can use it or not.
 - Tap a total to see the sales and expenses behind it, and tap one of those to open it with its receipt.
 - Receipt photos on expenses, kept in Firebase Storage.
 - People create an account with an email or Google, confirm the email, and the admin lets them in. Each device then opens with a 4-digit PIN. The PIN only locks that screen; the account protects the data.

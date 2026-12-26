@@ -10,10 +10,10 @@ export type DocKind = 'Quote' | 'Invoice' | 'Receipt'
 
 /** The short message that goes with the PDF. */
 export function coverText(kind: DocKind, job: Job, entries: Entry[]) {
-  const { sold, owed } = jobMoney(job, entries)
+  const { sold, owed, total, taxDue } = jobMoney(job, entries)
   const day = longDay(job.date)
   const money = {
-    Quote: `The price is ${dollars(job.price)}.`,
+    Quote: `The price is ${dollars(total)}${taxDue ? ', with tax' : ''}.`,
     Invoice: owed > 0 ? `${dollars(owed)} is left to pay.` : 'It is fully paid.',
     Receipt: `We received ${dollars(sold)}.${owed > 0 ? ` ${dollars(owed)} is left to pay.` : ' It is fully paid.'}`,
   }[kind]

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AccountSheet, type TeamList } from './AccountSheet'
 import type { Backend, Rows } from './data/backend'
 import { toDay } from './dates'
+import { withTax } from './reports'
 import { EntryForm, type EntryDraft } from './EntryForm'
 import { ListSheet, type ListOf } from './ListSheet'
 import { JobForm } from './JobForm'
@@ -90,13 +91,15 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
 
   // Saving is not awaited: with no signal, Firebase keeps the change and sends it later.
   const save: Ctx['save'] = (name, row) => {
-    backend.put(name, row).catch(() => say('That change was not saved. You may not have permission.'))
+    backend.put(name, 'tax' in row ? { ...row, tax: undefined } : row).catch(() => say('That change was not saved. You may not have permission.'))
   }
+
+  const taxed = useMemo(() => withTax(rows.entries ?? [], rows.jobs ?? []), [rows.entries, rows.jobs])
 
   if (broken) return <Glass><T role="alert">Your numbers could not be loaded. Close the app and open it again.</T></Glass>
   if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><T tone="muted">Loading your numbers…</T></Glass>
 
-  const ready: Rows = { packages: [], daysOff: [], business: [], checks: [], moves: [], entries: rows.entries, stores: rows.stores, jobs: rows.jobs }
+  const ready: Rows = { packages: [], daysOff: [], business: [], checks: [], moves: [], entries: taxed, stores: rows.stores, jobs: rows.jobs }
   for (const name of ['packages', 'daysOff', 'business', 'checks', 'moves'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
   const ctx: Ctx = {
     rows: ready,

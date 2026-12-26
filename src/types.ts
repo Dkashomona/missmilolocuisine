@@ -26,6 +26,8 @@ export interface Entry {
   note?: string
   /** Path of the receipt picture in Firebase Storage. */
   photo?: string
+  /** The sales tax inside a payment. Worked out from the job each time the app reads its data, never saved. */
+  tax?: number
   createdAt: number
 }
 
@@ -58,6 +60,8 @@ export interface Job {
   packageName?: string
   includes?: string
   prepMinutes: number
+  /** Sales tax added on top of the price, in hundredths of a percent: 6% is 600. */
+  taxRate?: number
   price: number
   status: JobStatus
   reminders: Reminder[]
@@ -109,6 +113,8 @@ export interface Business {
   address?: string
   howToPay?: string
   terms?: string
+  /** Offered on every new job. Hundredths of a percent. */
+  taxRate?: number
 }
 
 export interface Collections {

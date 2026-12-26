@@ -1,15 +1,18 @@
 import type { Entry, Job, Method } from './types'
 
-export interface Totals { sold: number; spent: number; gain: number }
+/** The gain leaves out the sales tax that was collected, because it belongs to the state. */
+export interface Totals { sold: number; spent: number; tax: number; gain: number }
 
 export function totals(entries: Entry[]): Totals {
   let sold = 0
   let spent = 0
+  let tax = 0
   for (const e of entries) {
+    tax += e.tax ?? 0
     if (e.kind === 'sale') sold += e.amount
     else spent += e.amount
   }
-  return { sold, spent, gain: sold - spent }
+  return { sold, spent, tax, gain: sold - spent - tax }
 }
 
 export const inside = (e: { date: string }, [from, to]: [string, string]) => e.date >= from && e.date <= to
@@ -28,12 +31,26 @@ export function spendingBy(entries: Entry[], name: (e: Entry) => string): [strin
   return [...sums].sort((a, b) => b[1] - a[1])
 }
 
-export interface JobMoney extends Totals { owed: number }
+type Taxed = Pick<Job, 'price' | 'taxRate'>
+export const jobTax = ({ price, taxRate = 0 }: Taxed) => Math.round((price * taxRate) / 10_000)
+
+/** The sales tax inside one payment for a job. */
+export const taxPart = (e: Entry, job?: Job) =>
+  e.kind === 'sale' && job?.taxRate ? Math.round((e.amount * job.taxRate) / (10_000 + job.taxRate)) : 0
+
+export function withTax(entries: Entry[], jobs: Job[]): Entry[] {
+  const byId = new Map(jobs.filter((j) => j.taxRate).map((j) => [j.id, j]))
+  return entries.map((e) => ({ ...e, tax: taxPart(e, e.jobId ? byId.get(e.jobId) : undefined) || undefined }))
+}
+
+export interface JobMoney extends Totals { taxDue: number; total: number; owed: number }
 
 /** Money really received and spent on one catering job. */
 export function jobMoney(job: Job, entries: Entry[]): JobMoney {
   const t = totals(entries.filter((e) => e.jobId === job.id))
-  return { ...t, owed: job.status === 'Cancelled' ? 0 : Math.max(0, job.price - t.sold) }
+  const taxDue = jobTax(job)
+  const total = job.price + taxDue
+  return { ...t, taxDue, total, owed: job.status === 'Cancelled' ? 0 : Math.max(0, total - t.sold) }
 }
 
 export function storeSpending(storeId: string, entries: Entry[]) {

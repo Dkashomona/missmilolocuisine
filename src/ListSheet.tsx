@@ -27,6 +27,7 @@ export function ListSheet({ ctx, list, onClose }: { ctx: Ctx; list: ListOf; onCl
           <Facts rows={[
             ...(t.sold ? [{ name: 'Sold', value: dollars(t.sold) }] : []),
             ...(t.spent ? [{ name: 'Spent', value: dollars(t.spent) }] : []),
+            ...(t.tax ? [{ name: 'Tax inside the sales', value: dollars(t.tax) }] : []),
             ...(t.sold && t.spent ? [{ name: t.gain < 0 ? 'Loss' : 'Gain', value: dollars(Math.abs(t.gain)), tone: t.gain < 0 ? 'danger' as const : 'good' as const }] : []),
           ]} />
           <View><EntryList {...ctx} entries={entries.slice(0, count)} /></View>

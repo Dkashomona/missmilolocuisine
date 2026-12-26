@@ -18,10 +18,14 @@ describe('bank check', () => {
   const checks = [check('b', '2026-12-26', 110000, 5000), check('a', '2026-12-01', 100000)]
   it('finds what is missing after what is explained', () => {
     const c = compareMoney(entries, [move({}), move({ amount: 1000, reason: 'Taken for home' }), move({ dir: 'in', amount: 2000, reason: 'Loan received' })], checks)!
-    expect(c.made).toEqual({ sold: 50000, spent: 20000, gain: 30000 })
+    expect(c.made).toEqual({ sold: 50000, spent: 20000, tax: 0, gain: 30000 })
     expect(c.expected).toBe(100000 + 30000 - 500 - 1000 + 2000)
     expect(c.found).toBe(115000)
     expect(c.missing).toBe(15500)
+  })
+  it('expects the collected tax to be there, though it is not a gain', () => {
+    const c = compareMoney([entry({ amount: 10600, tax: 600 })], [], [check('b', '2026-12-26', 10600)])!
+    expect([c.made.gain, c.expected, c.missing]).toEqual([10000, 10600, 0])
   })
   it('starts from zero with one count, and needs at least one', () => {
     expect(compareMoney(entries, [], [checks[0]])!.expected).toBe(99999 + 30000)

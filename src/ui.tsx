@@ -171,8 +171,8 @@ export function Row({ first, title, detail, right, onPress, faded }: {
   )
 }
 
-export function Check({ first, checked, title, detail, late, onChange }: {
-  first?: boolean; checked: boolean; title: string; detail: string; late?: boolean; onChange: () => void
+export function Check({ first, checked, title, detail, late, choice, onChange }: {
+  first?: boolean; checked: boolean; title: string; detail: string; late?: boolean; /** A choice, not a task: it is not crossed out. */ choice?: boolean; onChange: () => void
 }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={title} onPress={onChange} style={[s.line, { minHeight: 52, gap: 12, paddingVertical: 6 }, !first && s.above]}>
@@ -180,7 +180,7 @@ export function Check({ first, checked, title, detail, late, onChange }: {
         {checked && <Text style={{ color: color.onGold, fontWeight: '800', fontSize: 14, lineHeight: 18 }}>✓</Text>}
       </View>
       <View style={{ flex: 1 }}>
-        <T bold tone={checked ? 'muted' : undefined} style={checked && { textDecorationLine: 'line-through' }}>{title}</T>
+        <T bold tone={checked && !choice ? 'muted' : undefined} style={checked && !choice && { textDecorationLine: 'line-through' }}>{title}</T>
         <T small tone={late ? 'danger' : 'muted'}>{detail}</T>
       </View>
     </Pressable>

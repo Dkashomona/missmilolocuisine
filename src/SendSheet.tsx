@@ -4,7 +4,7 @@ import type { Ctx } from './App'
 import { BusinessForm } from './BusinessForm'
 import { coverText, emailLink, whatsappLink, type DocKind } from './messages'
 import { makePdf, pdfName } from './pdf'
-import { canShare, openPdf, savePdf, sharePdf } from './platform/pdf-file'
+import { canShare, openFile, saveFile, shareFile } from './platform/share-file'
 import type { Job } from './types'
 import { Btn, Field, LinkBtn, s, Sheet, T, Two } from './ui'
 
@@ -36,7 +36,7 @@ export function SendSheet({ kind, job, ctx, onClose }: { kind: DocKind; job: Job
     try { await work() } catch { setError(problem) }
   }
   const message = (link: string, app: string) => run(() => {
-    if (!PHONE_APP && pdf && !share) { savePdf(pdf, name); setSaved(true) }
+    if (!PHONE_APP && pdf && !share) { saveFile(pdf, name); setSaved(true) }
     // A new browser tab would stay behind empty for an email link.
     if (!PHONE_APP && link.startsWith('mailto:')) window.location.href = link
     else return Linking.openURL(link)
@@ -49,13 +49,13 @@ export function SendSheet({ kind, job, ctx, onClose }: { kind: DocKind; job: Job
   return (
     <Sheet title={`Send the ${kind.toLowerCase()}`} onClose={onClose}>
       <Two>
-        <Btn style={s.half} disabled={!pdf} onPress={() => pdf && run(() => openPdf(pdf, name), 'The PDF could not be opened.')}>See the PDF</Btn>
-        {!PHONE_APP && <Btn style={s.half} disabled={!pdf} onPress={() => pdf && savePdf(pdf, name)}>Save the PDF</Btn>}
+        <Btn style={s.half} disabled={!pdf} onPress={() => pdf && run(() => openFile(pdf, name), 'The PDF could not be opened.')}>See the PDF</Btn>
+        {!PHONE_APP && <Btn style={s.half} disabled={!pdf} onPress={() => pdf && saveFile(pdf, name)}>Save the PDF</Btn>}
       </Two>
       {ctx.admin && <LinkBtn onPress={() => setEditing(true)}>{business ? 'Change your details on the PDF' : 'Add your phone and how to pay to the PDF'}</LinkBtn>}
       {share && (
         <>
-          <Btn gold onPress={() => pdf && run(() => sharePdf(pdf, name, text), 'The PDF could not be shared on this device.')}>Send the PDF</Btn>
+          <Btn gold onPress={() => pdf && run(() => shareFile(pdf, name, text), 'The PDF could not be shared on this device.')}>Send the PDF</Btn>
           <T small tone="muted">Pick WhatsApp, email or another app, then pick the customer. The PDF is attached. The buttons below send only the message.</T>
         </>
       )}
