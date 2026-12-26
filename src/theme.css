@@ -1,0 +1,20 @@
+/* Colours from the Mistore app. Change them here and the whole app follows. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f9, #0e0d18);
+  --card: light-dark(#ffffff, #191728);
+  --text: light-dark(#16133a, #ecebfa);
+  --muted: light-dark(#6b6a80, #9c9ab5);
+  --border: light-dark(#e3e3ec, #2b2840);
+  --accent: light-dark(#1c1650, #8f87ff);
+  --accent-text: light-dark(#ffffff, #0e0d18);
+  --hero: light-dark(#1c1650, #262342);
+  --highlight: light-dark(#e2367f, #ff5c9d);
+  --danger: light-dark(#c62828, #ff8a80);
+  --warn: light-dark(#a86a00, #f2b52b);
+  --good: light-dark(#1e8a4c, #5fd38d);
+  --chip: light-dark(#ecebf6, #262342);
+  --font: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
