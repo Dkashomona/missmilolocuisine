@@ -1,0 +1,38 @@
+# Puts the website and the security rules online. It only runs when someone presses "Run workflow".
+# There is no key to keep: Google trusts this repository directly (see scripts/allow-github.sh).
+name: Publish the website
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # The website already gives these settings to every visitor, so they are read from there.
+      - name: Get the Firebase settings
+        run: |
+          curl -fsS https://missmilolocuisine.web.app/__/firebase/init.json | jq -r '
+            "VITE_FIREBASE_API_KEY=\(.apiKey)", "VITE_FIREBASE_AUTH_DOMAIN=\(.authDomain)", "VITE_FIREBASE_PROJECT_ID=\(.projectId)",
+            "VITE_FIREBASE_STORAGE_BUCKET=\(.storageBucket)", "VITE_FIREBASE_APP_ID=\(.appId)"' > .env.local
+          node scripts/check-settings.mjs
+      - run: npm run build
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: missmilolocuisine
+          workload_identity_provider: projects/917500743117/locations/global/workloadIdentityPools/github/providers/missmilolocuisine
+          service_account: github-publish@missmilolocuisine.iam.gserviceaccount.com
+      - run: npx firebase deploy --project missmilolocuisine --non-interactive

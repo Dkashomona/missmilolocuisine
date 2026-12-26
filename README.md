@@ -37,6 +37,8 @@ After changing `.env.local`, start once with `npx expo start --clear`, because t
 4. Publish: `firebase login`, then `npm run deploy`. This also publishes the security rules and lets Storage read the team list, which the photo rules need.
 5. In Firestore, create a collection `members` with one document for the first admin: the document ID is their email in lowercase, with a text field `role` set to `admin`. Everyone else creates an account in the app and asks to join, and the admin lets them in from the account button at the top right.
 
+Publishing from GitHub: press **Run workflow** on the [Publish the website](https://github.com/Dkashomona/missmilolocuisine/actions/workflows/deploy.yml) page. The owner of the Firebase project allows it once by running `scripts/allow-github.sh` in Google Cloud Shell. No key is stored.
+
 This repository is public. Never commit receipts, exports or service account keys.
 
 ## Check it
