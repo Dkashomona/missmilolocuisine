@@ -130,8 +130,9 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       if (mine !== reading.current) return
       if (f.heard || f.amount) fillIn(f)
       else setError('I heard nothing. Hold the button and speak close to the microphone.')
-    } catch {
-      if (mine === reading.current) setError('I could not hear that. Check the connection and try again, or type it.')
+    } catch (e) {
+      const full = (e as { code?: string }).code === 'functions/resource-exhausted'
+      if (mine === reading.current) setError(full ? 'The voice reader reached its limit for this month. Please type it.' : 'I could not hear that. Check the connection and try again, or type it.')
     } finally {
       if (mine === reading.current) setBusy('')
     }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run once in Google Cloud Shell by the owner of the Firebase project.
 # It turns on the online reader of receipts and voice recordings (functions/). Only people on the team list can use it.
-# No key is made. It can be run again safely, also to update the reader.
+# It stops by itself at about 5 dollars a month (functions/budget.js). No key is made. It can be run again safely, also to update the reader.
 set -euo pipefail
 
 PROJECT=missmilolocuisine
@@ -13,11 +13,11 @@ gcloud config set project "$PROJECT" --quiet
 echo "1 of 4: turning on the Google services"
 gcloud services enable aiplatform.googleapis.com cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
 
-echo "2 of 4: making an account that can only read the team list and use the reader"
+echo "2 of 4: making an account for the reader, to check the team list and count the money used"
 gcloud iam service-accounts describe "$ACCOUNT" >/dev/null 2>&1 ||
   gcloud iam service-accounts create receipt-reader --display-name="Receipt and voice reader"
 sleep 10 # A new account is not known everywhere at once.
-for role in roles/aiplatform.user roles/datastore.viewer roles/logging.logWriter; do
+for role in roles/aiplatform.user roles/datastore.user roles/logging.logWriter; do
   gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$ACCOUNT" --role="$role" --condition=None --quiet >/dev/null
 done
 # New projects do not always let Google build a function without this.
