@@ -6,11 +6,12 @@ import { DateInput } from './DateInput'
 import { fromDay, niceDay } from './dates'
 import { dollars, moneyInput, parseMoney } from './money'
 import { getPhoto } from './photo'
+import { asText } from './platform/file-text'
 import { canRead, readText } from './platform/read-receipt'
 import { parseReceipt } from './receipt'
 import { jobMoney, withTax } from './reports'
 import { CATEGORIES, EXPENSE_METHODS, SALE_METHODS, type Entry, type Kind, type Method, type Line, type Side } from './types'
-import { asText, saidKind, toFill, type Fill } from './smart'
+import { saidKind, toFill, type Fill } from './smart'
 import { VoiceButton } from './VoiceButton'
 import { Actions, Btn, Chips, color, Facts, Field, Flat, Labeled, s, Segments, Select, Sheet, T, Two, Working } from './ui'
 import { same, spelled, WordField, wordList } from './WordField'
@@ -149,6 +150,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     const mine = ++reading.current
     setBusy('reading')
     setRead('')
+    let why = 'I could not read this receipt.'
     if (await backend.reader.ready()) {
       try {
         const f = await readOnline('photo', picked)
@@ -158,13 +160,16 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
           setBusy('')
           return
         }
-      } catch {
+      } catch (e) {
         // The reader on this device tries next.
         if (mine !== reading.current) return
+        const { code, message } = e as { code?: string; message?: string }
+        console.warn('reader', code, message)
+        why = code === 'functions/resource-exhausted' ? 'The online reader reached its limit for this month.' : 'The online reader did not answer.'
       }
     }
     if (!canRead()) {
-      setRead('I could not read this receipt. Type the amount. The photo is attached.')
+      setRead(`${why} Type the amount. The photo is attached.`)
       setBusy('')
       return
     }
