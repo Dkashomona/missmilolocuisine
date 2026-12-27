@@ -1,5 +1,5 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { color, Drawing, IconBtn, T } from './ui'
 
@@ -7,7 +7,11 @@ const LONGEST = 60
 const HOLD = 450
 
 /** Records like a voice message: hold and let go, or tap once to start and once to send. */
-export function VoiceButton({ disabled, onStart, onDone, onProblem }: { disabled?: boolean; onStart: () => void; onDone: (uri: string) => void; onProblem: (text: string) => void }) {
+export function VoiceButton({ title = 'Or say it', hint = 'Hold and speak, like "45 dollars at Walmart for food, cash"', beside, disabled, onStart, onDone, onProblem }: {
+  title?: string; hint?: string
+  /** Another button next to the microphone. It steps aside while recording. */
+  beside?: ReactNode; disabled?: boolean; onStart?: () => void; onDone: (uri: string) => void; onProblem: (text: string) => void
+}) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const [on, setOn] = useState(false)
   const [seconds, setSeconds] = useState(0)
@@ -28,7 +32,7 @@ export function VoiceButton({ disabled, onStart, onDone, onProblem }: { disabled
     if (state.current !== 'off') return
     state.current = 'starting'
     pressed.current = Date.now()
-    onStart()
+    onStart?.()
     try {
       if (!(await AudioModule.requestRecordingPermissionsAsync()).granted) throw new Error('no')
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
@@ -85,10 +89,13 @@ export function VoiceButton({ disabled, onStart, onDone, onProblem }: { disabled
           </View>
         </>
       ) : (
-        <View style={{ flex: 1 }}>
-          <T bold>Or say it</T>
-          <T small tone="muted">Hold and speak, like "45 dollars at Walmart for food, cash"</T>
-        </View>
+        <>
+          <View style={{ flex: 1 }}>
+            <T bold>{title}</T>
+            <T small tone="muted">{hint}</T>
+          </View>
+          {beside}
+        </>
       )}
       <Pressable accessibilityRole="button" accessibilityLabel={on ? 'Send the recording' : 'Record your voice'} disabled={disabled}
         onPressIn={() => { felt.current = true; toggle() }}

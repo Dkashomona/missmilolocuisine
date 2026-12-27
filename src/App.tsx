@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AppState, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native'
+import { AppState, Platform, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AccountSheet, type TeamList } from './AccountSheet'
 import type { Backend, Rows } from './data/backend'
 import { toDay } from './dates'
+import { getPhoto } from './photo'
 import { withTax } from './reports'
 import { EntryForm, type EntryDraft } from './EntryForm'
 import { ListSheet, type ListOf } from './ListSheet'
@@ -42,6 +43,8 @@ export interface Ctx {
   /** The same for a job, with its payments, expenses and photos. */
   dropJob: (job: Job) => void
   openEntry: (draft: EntryDraft) => void
+  /** The fast buttons on Home: a receipt picture or a recording first, the form after. */
+  fast: { voice: boolean; scan: () => void; heard: (recording: string) => void; problem: (text: string) => void }
   /** Shows the sales and expenses behind a number. */
   openList: (list: ListOf) => void
   openJob: (job?: Job, date?: string) => void
@@ -76,6 +79,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   const [bank, setBank] = useState(false)
   const [list, setList] = useState<ListOf>()
   const [search, setSearch] = useState<string>()
+  const [voice, setVoice] = useState(false)
   const [newer, setNewer] = useState(false)
   const [toast, setToast] = useState<{ text: string; undo?: () => void; busy?: boolean }>()
   const turn = useRef(0)
@@ -94,6 +98,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     }
     return () => stops.forEach((stop) => stop())
   }, [backend])
+  useEffect(() => { backend.reader.ready().then(setVoice) }, [backend])
   useEffect(() => backend.team?.watch(setTeam, () => setTeam(undefined)), [backend])
   useEffect(() => { main.current?.scrollTo({ y: 0, animated: false }) }, [tab, jobId])
 
@@ -155,6 +160,16 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       wait(14_000).then(() => { if (!undone) for (const e of money) if (e.photo) backend.removePhoto(e.photo).catch(() => {}) })
     },
     openEntry: (draft) => setSheet({ kind: 'entry', draft }),
+    fast: {
+      voice,
+      // A browser on a phone asks by itself: camera or gallery.
+      scan: () => getPhoto(Platform.OS === 'web' ? 'library' : 'camera').then(
+        (picture) => { if (picture) setSheet({ kind: 'entry', draft: { kind: 'expense', picture } }) },
+        (e) => say((e as Error).message === 'camera' ? 'The camera is not allowed. Turn it on for this app in the phone settings.' : 'This picture could not be read. Try taking it again.'),
+      ),
+      heard: (recording) => setSheet({ kind: 'entry', draft: { kind: 'expense', recording } }),
+      problem: say,
+    },
     openList: setList,
     openJob: (job, date) => setSheet({ kind: 'job', job, date }),
     openBank: () => { setBank(true); setTab('Reports') },

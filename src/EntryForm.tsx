@@ -10,12 +10,16 @@ import { canRead, readText } from './platform/read-receipt'
 import { parseReceipt } from './receipt'
 import { jobMoney, withTax } from './reports'
 import { CATEGORIES, EXPENSE_METHODS, SALE_METHODS, type Entry, type Kind, type Method, type Line, type Side } from './types'
-import { asText, toFill, type Fill } from './smart'
+import { asText, saidKind, toFill, type Fill } from './smart'
 import { VoiceButton } from './VoiceButton'
-import { Actions, Btn, Chips, Facts, Field, Flat, Fold, Labeled, s, Select, Sheet, T, Two, Working } from './ui'
+import { Actions, Btn, Chips, Facts, Field, Flat, Fold, Labeled, s, Segments, Select, Sheet, T, Two, Working } from './ui'
 import { same, spelled, WordField, wordList } from './WordField'
 
-export type EntryDraft = Entry | { kind: Kind; side?: Side; jobId?: string }
+/** `picture` and `recording` come from the fast buttons on Home, and are read as soon as the form opens. */
+export type EntryDraft = Entry | { kind: Kind; side?: Side; jobId?: string; picture?: string; recording?: string }
+
+const KINDS = ['Expense', 'Sale'] as const
+const EITHER: readonly Method[] = [...new Set([...EXPENSE_METHODS, ...SALE_METHODS])]
 
 const TRUCK = 'truck'
 const NEW_STORE = 'new'
@@ -29,7 +33,8 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   onClose: () => void; onSave: (e: Entry) => void; onDelete: (e: Entry) => void
 }) {
   const old = 'id' in draft ? draft : undefined
-  const { kind } = draft
+  const fast: { picture?: string; recording?: string } = 'id' in draft ? {} : draft
+  const [kind, setKind] = useState(draft.kind)
   const { rows } = ctx
   const others = rows.entries.filter((e) => e.id !== old?.id)
   /** What a customer still has to pay, without counting this payment. */
@@ -46,11 +51,11 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   const [category, setCategory] = useState(old?.category === 'Other' ? '' : old?.category ?? '')
   const [note, setNote] = useState(old?.note ?? '')
   const [photo, setPhoto] = useState(old?.photo)
-  const [picture, setPicture] = useState<string>()
+  const [picture, setPicture] = useState(fast.picture)
   const [photoUrl, setPhotoUrl] = useState('')
   const [large, setLarge] = useState(false)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState<'' | 'reading' | 'listening' | 'saving'>('')
+  const [busy, setBusy] = useState<'' | 'reading' | 'listening' | 'saving'>(fast.recording ? 'listening' : fast.picture ? 'reading' : '')
   const [items, setItems] = useState<Line[]>(old?.items ?? [])
   /** Set while the app asks if what it read or heard is right. */
   const [ask, setAsk] = useState<{ heard?: string; tax?: number }>()
@@ -97,13 +102,14 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     setTarget(id)
   }
 
-  const fillIn = (f: Fill) => {
+  const fillIn = (f: Fill, as = kind) => {
+    setKind(as)
     if (f.target) setTarget(f.target === 'truck' ? TRUCK : f.target)
     if (f.amount) setAmount(moneyInput(f.amount))
     if (f.date) setDate(f.date)
     if (f.method) setPicked(f.method)
     let more = f.note
-    if (kind === 'expense') {
+    if (as === 'expense') {
       if (f.storeId) setStoreId(f.storeId)
       else if (f.storeName && ctx.admin) { setStoreId(NEW_STORE); setStoreName(f.storeName) }
       // Only the admin adds stores, so the name is kept in the note.
@@ -116,11 +122,12 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   }
   /** Sends the picture or the recording to the online reader and fills in the form with the answer. */
   const readOnline = async (from: 'photo' | 'voice', uri: string) => {
+    const known = fast.recording ? EITHER : kind === 'sale' ? SALE_METHODS : EXPENSE_METHODS
     const answer = await backend.reader.read({
-      from, ...await asText(uri), kind, today: ctx.today, methods: kind === 'sale' ? SALE_METHODS : EXPENSE_METHODS,
+      from, ...await asText(uri), kind, today: ctx.today, methods: known,
       stores: kind === 'expense' ? stores.map((x) => x.name) : [], words: kind === 'expense' ? whats : [], jobs: jobs.map((j) => j.client),
     })
-    return toFill(answer, { today: ctx.today, stores, jobs, methods: kind === 'sale' ? SALE_METHODS : EXPENSE_METHODS })
+    return toFill(answer, { today: ctx.today, stores, jobs, methods: known })
   }
   const listen = async (uri: string) => {
     const mine = ++reading.current
@@ -128,7 +135,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     try {
       const f = await readOnline('voice', uri)
       if (mine !== reading.current) return
-      if (f.heard || f.amount) fillIn(f)
+      if (f.heard || f.amount) fillIn(f, fast.recording ? saidKind(f.heard) : kind)
       else setError('I heard nothing. Hold the button and speak close to the microphone.')
     } catch (e) {
       const full = (e as { code?: string }).code === 'functions/resource-exhausted'
@@ -141,7 +148,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     const mine = ++reading.current
     setBusy('reading')
     setRead('')
-    if (smart) {
+    if (await backend.reader.ready()) {
       try {
         const f = await readOnline('photo', picked)
         if (mine !== reading.current) return
@@ -178,6 +185,8 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       if (mine === reading.current) setBusy('')
     }
   }
+  const first = useRef(() => { if (fast.recording) listen(fast.recording); else if (fast.picture) scan(fast.picture) })
+  useEffect(() => first.current(), [])
   const addPhoto = async (from: 'camera' | 'library') => {
     setError('')
     setRead('')
@@ -259,11 +268,20 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       <Image source={{ uri: shown }} accessibilityLabel="Receipt" resizeMode="contain" style={{ width: '100%', height: large ? 460 : 140, borderRadius: 8 }} />
     </Pressable>
   )
-  const list = items.length > 0 && (
+  const list = kind === 'expense' && items.length > 0 && (
     <Fold title="Items" note={String(items.length)} closed>
       {items.map((l, i) => <View key={i} style={[s.between, i > 0 && s.above]}><T style={{ flex: 1 }}>{l.name}</T><T num>{l.amount ? dollars(l.amount) : ''}</T></View>)}
     </Fold>
   )
+  const either = fast.recording && <Segments small label="Sale or expense" options={KINDS} value={kind === 'sale' ? 'Sale' : 'Expense'} onPick={(k) => setKind(k === 'Sale' ? 'sale' : 'expense')} />
+  if (!ask && !read && !error && ((fast.recording && busy === 'listening') || (fast.picture && picture === fast.picture && busy === 'reading'))) {
+    return (
+      <Sheet title="One moment" onClose={onClose}>
+        {photoBox}
+        <Working>{busy === 'listening' ? 'Writing down what you said…' : 'Reading your receipt…'}</Working>
+      </Sheet>
+    )
+  }
   if (ask) {
     const place = storeId === NEW_STORE ? `${storeName} (new)` : stores.find((x) => x.id === storeId)?.name
     const facts: [string, string | undefined][] = [
@@ -285,6 +303,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
             <Btn main style={{ minWidth: 130 }} onPress={submit}>Yes, save</Btn>
           </View>
         }>
+        {either}
         {ask.heard && <View style={s.box}><T small bold tone="muted">You said</T><T>{ask.heard}</T></View>}
         {photoBox}
         <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
@@ -295,6 +314,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   return (
     <Sheet title={title} sub={job?.client} onClose={onClose}
       foot={busy === 'saving' ? <Working>Saving your receipt photo…</Working> : <Actions error={error} busy={busy !== ''} onCancel={onClose} onSave={submit} onDelete={old && (() => onDelete(old))} />}>
+      {either}
       {kind === 'expense' && (
         <View style={s.box}>
           {photoBox}

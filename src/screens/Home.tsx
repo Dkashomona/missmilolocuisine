@@ -1,17 +1,18 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { Pressable, useWindowDimensions, View } from 'react-native'
 import type { Ctx } from '../App'
 import { addDays, niceDay, niceTime, PERIODS, periodRange, type Period } from '../dates'
 import { dollars } from '../money'
 import { between, dueReminders, inside, salesByMethod, totals } from '../reports'
 import { newestCheck } from '../bank'
 import type { Check as MoneyCount, Entry } from '../types'
-import { Bars, Btn, Check, color, Fold, Open, Pill, Ring, Row, s, Segments, T, Two } from '../ui'
+import { Bars, Btn, Check, color, Drawing, Fold, Open, Pill, Ring, Row, s, Segments, T, Two } from '../ui'
+import { VoiceButton } from '../VoiceButton'
 
 const WORDS: Record<Period, string> = { Today: 'today', Week: 'this week', Month: 'this month' }
 
-export function Home({ rows, today, admin, save, openEntry, openList, openBank, goJob }: Ctx) {
+export function Home({ rows, today, admin, save, openEntry, openList, openBank, goJob, fast }: Ctx) {
   const [period, setPeriod] = useState<Period>('Week')
   const entries = between(rows.entries, periodRange(period, today))
   const all = totals(entries)
@@ -33,6 +34,16 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
   const big = dollars(Math.abs(all.gain))
   return (
     <>
+      <View style={s.box}>
+        {fast.voice
+          ? <VoiceButton title="In a hurry?" hint={'Scan a receipt, or hold and say "Sold 200 dollars cash"'} beside={<Scan onPress={fast.scan} />} onDone={fast.heard} onProblem={fast.problem} />
+          : (
+            <View style={s.between}>
+              <View style={{ flex: 1 }}><T bold>In a hurry?</T><T small tone="muted">Scan a receipt to add an expense</T></View>
+              <Scan onPress={fast.scan} />
+            </View>
+          )}
+      </View>
       <Segments label="Period" options={PERIODS} value={period} onPick={setPeriod} />
       <LinearGradient colors={['#2b5566f0', '#142a3af0']} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }}
         style={{ borderWidth: 1.5, borderColor: color.glow, borderRadius: 16, boxShadow: '0 0 22px #7ff0dc4d', padding: 18, gap: 16 }}>
@@ -87,6 +98,13 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
     </>
   )
 }
+
+const Scan = ({ onPress }: { onPress: () => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel="Scan a receipt" onPress={onPress}
+    style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff14', borderWidth: 1.5, borderColor: color.main, opacity: pressed ? 0.6 : 1 })}>
+    <Drawing icon="camera" ink={color.main} size={26} />
+  </Pressable>
+)
 
 /** The most important numbers: what the last money count found. Only the admin sees them. */
 const Holding = ({ count, today, onPress }: { count?: MoneyCount; today: string; onPress: () => void }) => {

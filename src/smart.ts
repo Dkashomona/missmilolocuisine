@@ -1,4 +1,4 @@
-import type { Line, Method, Store } from './types'
+import type { Kind, Line, Method, Store } from './types'
 
 /** What the reader answers. Nothing in it is trusted: `toFill` checks every part. */
 export type Answer = Partial<Record<'heard' | 'amount' | 'tax' | 'day' | 'store' | 'method' | 'what' | 'job' | 'truck' | 'note' | 'items', unknown>>
@@ -51,6 +51,15 @@ export function toFill(a: Answer, { today, stores, jobs, methods }: { today: str
       return name ? [{ name, amount: cents((i as Line).amount) ?? 0 }] : []
     }),
   }
+}
+
+const SOLD = /\b(sold|sell|sales?|received|got paid|paid (us|me)|(they|he|she|customers?|clients?) paid|collected|earned|made|took in|doordash|square)\b/i
+const SPENT = /\b(spent|spend|bought|buy|purchased?|expenses?|cost|(i|we) paid|paid (for|at|to))\b/i
+/** Money in or money out, from the words that were said. The person can still change it before saving. */
+export function saidKind(heard = ''): Kind {
+  const sold = heard.search(SOLD)
+  const spent = heard.search(SPENT)
+  return sold >= 0 && (spent < 0 || sold < spent) ? 'sale' : 'expense'
 }
 
 /** A file on this device as text, and its type. */
