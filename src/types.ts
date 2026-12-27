@@ -24,6 +24,8 @@ export interface Entry {
   storeId?: string
   /** What an expense was for, in the words of the team. */
   category?: string
+  /** What was on the receipt, as the reader saw it. */
+  items?: Line[]
   note?: string
   /** Path of the receipt picture in Firebase Storage. */
   photo?: string

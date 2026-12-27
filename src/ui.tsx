@@ -330,6 +330,8 @@ const ICONS = {
   scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M8 12h8M8 15h5',
   photo: 'M4 6h16v13H4zM4 16l5-5l4 4l2-2l5 5M15.5 9.5h.01',
   plus: 'M12 5v14M5 12h14',
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6',
+  send: 'M12 20V5M5.5 11.5L12 5l6.5 6.5',
 } as const
 export type Icon = keyof typeof ICONS
 export const Drawing = ({ icon, ink = color.text, size = 19 }: { icon: Icon; ink?: string; size?: number }) => (

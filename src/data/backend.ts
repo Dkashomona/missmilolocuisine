@@ -1,4 +1,5 @@
 import { getRandomBytes } from 'expo-crypto'
+import type { Answer, Question } from '../smart'
 import type { CollectionName, Collections, Entry, Job } from '../types'
 
 export type Role = 'admin' | 'staff'
@@ -38,6 +39,8 @@ export interface Backend {
   savePhoto(id: string, picture: string): Promise<string>
   photoUrl(path: string): Promise<string>
   removePhoto(path: string): Promise<void>
+  /** Reads receipts and recordings online. It has to be turned on once for the project. */
+  reader: { ready(): Promise<boolean>; read(q: Question): Promise<Answer> }
   team?: Team
   signOut?(): Promise<void>
 }

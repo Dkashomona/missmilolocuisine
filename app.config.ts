@@ -30,6 +30,7 @@ const config: ExpoConfig = {
       cameraPermission: 'Take receipt photos to keep with your expenses.',
       microphonePermission: false,
     }],
+    ['expo-audio', { microphonePermission: 'Say what you spent, and the app fills in the form.' }],
   ],
   extra: {
     localEmail: env.LOCAL_EMAIL,

@@ -76,7 +76,7 @@ function findStore(lines: string[], stores: Store[]) {
 function guessName(lines: string[]) {
   const line = lines.slice(0, 5).map((l) => l.replace(/[^\p{L}\p{N}&' -]/gu, ' ').replace(/\s+/g, ' ').trim())
     .find((l) => (l.match(/\p{L}/gu) ?? []).length >= 4 && (l.match(/\p{L}/gu) ?? []).length / l.length > 0.7 && !/welcome|receipt|thank|store\b|cashier|manager|total|tax|visa|debit/i.test(l))
-  return line?.slice(0, 40).toLowerCase().replace(/(^|[\s&-])\p{L}/gu, (c) => c.toUpperCase())
+  return line?.replace(/^[\s&'-]+|[\s&'-]+$/g, '').slice(0, 40).toLowerCase().replace(/(^|[\s&-])\p{L}/gu, (c) => c.toUpperCase())
 }
 
 /** Finds what was paid, when and where in the letters of a receipt. What is not sure is left out.

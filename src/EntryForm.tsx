@@ -9,8 +9,10 @@ import { getPhoto } from './photo'
 import { canRead, readText } from './platform/read-receipt'
 import { parseReceipt } from './receipt'
 import { jobMoney, withTax } from './reports'
-import { CATEGORIES, EXPENSE_METHODS, SALE_METHODS, type Entry, type Kind, type Method, type Side } from './types'
-import { Actions, Chips, Facts, Field, Flat, Labeled, s, Select, Sheet, T, Two, Working } from './ui'
+import { CATEGORIES, EXPENSE_METHODS, SALE_METHODS, type Entry, type Kind, type Method, type Line, type Side } from './types'
+import { asText, toFill, type Fill } from './smart'
+import { VoiceButton } from './VoiceButton'
+import { Actions, Btn, Chips, Facts, Field, Flat, Fold, Labeled, s, Select, Sheet, T, Two, Working } from './ui'
 import { same, spelled, WordField, wordList } from './WordField'
 
 export type EntryDraft = Entry | { kind: Kind; side?: Side; jobId?: string }
@@ -48,11 +50,20 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   const [photoUrl, setPhotoUrl] = useState('')
   const [large, setLarge] = useState(false)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState<'' | 'reading' | 'saving'>('')
+  const [busy, setBusy] = useState<'' | 'reading' | 'listening' | 'saving'>('')
+  const [items, setItems] = useState<Line[]>(old?.items ?? [])
+  /** Set while the app asks if what it read or heard is right. */
+  const [ask, setAsk] = useState<{ heard?: string; tax?: number }>()
+  const [smart, setSmart] = useState(false)
   const [read, setRead] = useState('')
   const reading = useRef(0)
   const wide = useWindowDimensions().width >= 480
 
+  useEffect(() => {
+    let gone = false
+    backend.reader.ready().then((yes) => { if (!gone) setSmart(yes) })
+    return () => { gone = true }
+  }, [backend])
   useEffect(() => {
     if (!photo) return
     let gone = false
@@ -86,10 +97,68 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     setTarget(id)
   }
 
+  const fillIn = (f: Fill) => {
+    if (f.target) setTarget(f.target === 'truck' ? TRUCK : f.target)
+    if (f.amount) setAmount(moneyInput(f.amount))
+    if (f.date) setDate(f.date)
+    if (f.method) setPicked(f.method)
+    let more = f.note
+    if (kind === 'expense') {
+      if (f.storeId) setStoreId(f.storeId)
+      else if (f.storeName && ctx.admin) { setStoreId(NEW_STORE); setStoreName(f.storeName) }
+      // Only the admin adds stores, so the name is kept in the note.
+      else if (f.storeName) more = [f.storeName, f.note].filter(Boolean).join('. ')
+      if (f.what) setCategory(spelled(f.what, [...whats, ...used]))
+      if (f.items.length) setItems(f.items)
+    }
+    if (more) setNote(more)
+    setAsk({ heard: f.heard, tax: f.tax })
+  }
+  /** Sends the picture or the recording to the online reader and fills in the form with the answer. */
+  const readOnline = async (from: 'photo' | 'voice', uri: string) => {
+    const answer = await backend.reader.read({
+      from, ...await asText(uri), kind, today: ctx.today, methods: kind === 'sale' ? SALE_METHODS : EXPENSE_METHODS,
+      stores: kind === 'expense' ? stores.map((x) => x.name) : [], words: kind === 'expense' ? whats : [], jobs: jobs.map((j) => j.client),
+    })
+    return toFill(answer, { today: ctx.today, stores, jobs, methods: kind === 'sale' ? SALE_METHODS : EXPENSE_METHODS })
+  }
+  const listen = async (uri: string) => {
+    const mine = ++reading.current
+    setBusy('listening')
+    try {
+      const f = await readOnline('voice', uri)
+      if (mine !== reading.current) return
+      if (f.heard || f.amount) fillIn(f)
+      else setError('I heard nothing. Hold the button and speak close to the microphone.')
+    } catch {
+      if (mine === reading.current) setError('I could not hear that. Check the connection and try again, or type it.')
+    } finally {
+      if (mine === reading.current) setBusy('')
+    }
+  }
   const scan = async (picked: string) => {
     const mine = ++reading.current
     setBusy('reading')
     setRead('')
+    if (smart) {
+      try {
+        const f = await readOnline('photo', picked)
+        if (mine !== reading.current) return
+        if (f.amount) {
+          fillIn(f)
+          setBusy('')
+          return
+        }
+      } catch {
+        // The reader on this device tries next.
+        if (mine !== reading.current) return
+      }
+    }
+    if (!canRead()) {
+      setRead('I could not read this receipt. Type the amount. The photo is attached.')
+      setBusy('')
+      return
+    }
     try {
       const found = parseReceipt(await readText(picked), stores, ctx.today)
       if (mine !== reading.current) return
@@ -100,21 +169,22 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       else if (name && ctx.admin && !storeId) { setStoreId(NEW_STORE); setStoreName(name) }
       const place = known ? stores.find((x) => x.id === known)?.name : undefined
       const facts = [total && dollars(total), place && `at ${place}`, day && `on ${niceDay(day, ctx.today)}`].filter(Boolean).join(' ')
-      setRead(total ? `I read ${facts}. Check it before you save.` : `I could not read the total${facts ? `, only ${facts}` : ''}. Type the amount. The photo is attached.`)
+      if (total) setAsk({})
+      else setRead(`I could not read the total${facts ? `, only ${facts}` : ''}. Type the amount. The photo is attached.`)
     } catch {
       if (mine === reading.current) setRead('I could not read this receipt. Type the amount. The photo is attached.')
     } finally {
       if (mine === reading.current) setBusy('')
     }
   }
-  const addPhoto = async (from: 'camera' | 'library', andRead: boolean) => {
+  const addPhoto = async (from: 'camera' | 'library') => {
     setError('')
     setRead('')
     try {
       const got = await getPhoto(from)
       if (!got) return
       setPicture(got)
-      if (andRead && canRead()) await scan(got)
+      if (smart || canRead()) await scan(got)
     } catch (e) {
       setError((e as Error).message === 'camera'
         ? 'The camera is not allowed. Turn it on for this app in the phone settings, or choose a photo.'
@@ -126,11 +196,15 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     setBusy('')
     setRead('')
     setLarge(false)
+    setAsk(undefined)
+    setItems([])
     if (picture) setPicture(undefined)
     else setPhoto(undefined)
   }
 
   const submit = async () => {
+    // A problem is shown on the form, where it can be corrected.
+    setAsk(undefined)
     if (!cents) return setError('Type the amount, like 45.50')
     if (!date) return setError('Pick the day.')
     if (kind === 'sale' && !old && target === GENERAL) return setError('Pick the job this payment is for.')
@@ -165,6 +239,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       jobId: target === TRUCK || target === GENERAL ? undefined : target,
       storeId: kind === 'expense' ? store : undefined,
       category: kind === 'expense' ? what : undefined,
+      items: kind === 'expense' && items.length ? items : undefined,
       note: note.trim() || undefined,
       photo: path,
       createdAt: old?.createdAt ?? Date.now(),
@@ -177,28 +252,71 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     <Select id="target" label="For" value={target} onPick={pickTarget}
       options={[{ value: TRUCK, name: 'Food truck' }, { value: GENERAL, name: kind === 'sale' && !old ? 'Pick the catering job' : 'Catering, no single job' }, ...jobs.map((j) => ({ value: j.id, name: j.client }))]} />
   )
+  const title = `${old ? 'Edit' : 'Add'} ${kind === 'expense' ? 'expense' : target === TRUCK ? 'sale' : 'payment'}`
+  const photoBox = shown !== '' && (
+    <Pressable accessibilityRole="button" accessibilityLabel={large ? 'Make the receipt small' : 'Make the receipt large'} onPress={() => setLarge(!large)}>
+      <Image source={{ uri: shown }} accessibilityLabel="Receipt" resizeMode="contain" style={{ width: '100%', height: large ? 460 : 140, borderRadius: 8 }} />
+    </Pressable>
+  )
+  const list = items.length > 0 && (
+    <Fold title="Items" note={String(items.length)} closed>
+      {items.map((l, i) => <View key={i} style={[s.between, i > 0 && s.above]}><T style={{ flex: 1 }}>{l.name}</T><T num>{l.amount ? dollars(l.amount) : ''}</T></View>)}
+    </Fold>
+  )
+  if (ask) {
+    const place = storeId === NEW_STORE ? `${storeName} (new)` : stores.find((x) => x.id === storeId)?.name
+    const facts: [string, string | undefined][] = [
+      ['Amount', cents ? dollars(cents) : 'Not found'],
+      ['Tax inside', ask.tax ? dollars(ask.tax) : undefined],
+      ['Day', date && niceDay(date, ctx.today)],
+      ['Store', kind === 'expense' ? place ?? 'No store' : undefined],
+      [kind === 'sale' ? 'Paid by' : 'We paid with', method],
+      ['What for', kind === 'expense' ? category || 'Other' : undefined],
+      ['For', job?.client ?? (target === TRUCK ? 'Food truck' : kind === 'sale' ? 'No job picked' : 'Catering, no single job')],
+      ['Note', note],
+    ]
+    return (
+      <Sheet title="Is this right?" sub={title} onClose={onClose}
+        foot={
+          <View style={s.line}>
+            <Flat icon="edit" onPress={() => setAsk(undefined)}>No, edit</Flat>
+            <View style={{ flex: 1 }} />
+            <Btn main style={{ minWidth: 130 }} onPress={submit}>Yes, save</Btn>
+          </View>
+        }>
+        {ask.heard && <View style={s.box}><T small bold tone="muted">You said</T><T>{ask.heard}</T></View>}
+        {photoBox}
+        <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
+        {list}
+      </Sheet>
+    )
+  }
   return (
-    <Sheet title={`${old ? 'Edit' : 'Add'} ${kind === 'expense' ? 'expense' : target === TRUCK ? 'sale' : 'payment'}`} sub={job?.client} onClose={onClose}
+    <Sheet title={title} sub={job?.client} onClose={onClose}
       foot={busy === 'saving' ? <Working>Saving your receipt photo…</Working> : <Actions error={error} busy={busy !== ''} onCancel={onClose} onSave={submit} onDelete={old && (() => onDelete(old))} />}>
       {kind === 'expense' && (
         <View style={s.box}>
-          {shown !== '' && (
-            <Pressable accessibilityRole="button" accessibilityLabel={large ? 'Make the receipt small' : 'Make the receipt large'} onPress={() => setLarge(!large)}>
-              <Image source={{ uri: shown }} accessibilityLabel="Receipt" resizeMode="contain" style={{ width: '100%', height: large ? 460 : 140, borderRadius: 8 }} />
-            </Pressable>
-          )}
+          {photoBox}
           {busy === 'reading' ? <Working>Reading your receipt…</Working> : read !== '' && <T small tone="main" role="status">{read}</T>}
           <Two>
             {picture || photo ? <Flat style={s.half} icon="trash" onPress={removePhoto}>Remove photo</Flat> : (
               <>
-                <Flat style={s.half} icon="scan" onPress={() => addPhoto(Platform.OS === 'web' ? 'library' : 'camera', true)}>Scan receipt</Flat>
-                <Flat style={s.half} icon="photo" onPress={() => addPhoto('library', false)}>Only a photo</Flat>
+                {Platform.OS !== 'web' && <Flat style={s.half} icon="scan" onPress={() => addPhoto('camera')}>Take a photo</Flat>}
+                <Flat style={s.half} icon="photo" onPress={() => addPhoto('library')}>{Platform.OS === 'web' ? 'Add the receipt photo' : 'Pick a photo'}</Flat>
               </>
             )}
           </Two>
-          {!picture && !photo && canRead() && <T small tone="muted">A scan fills in the store, amount and day for you to check.</T>}
+          {!picture && !photo && (smart || canRead()) && <T small tone="muted">The app reads it by itself, then asks you if it is right.</T>}
         </View>
       )}
+      {smart && (
+        <View style={s.box}>
+          {busy === 'listening' ? <Working>Writing down what you said…</Working> : (
+            <VoiceButton disabled={busy !== ''} onStart={() => { setError(''); setRead('') }} onDone={listen} onProblem={setError} />
+          )}
+        </View>
+      )}
+      {list}
       <View style={{ gap: 6 }}>
         <Field id="amount" label="Amount" inputMode="decimal" autoComplete="off" autoFocus={!old} selectTextOnFocus={!old} placeholder="$0.00" value={amount} onChangeText={setAmount}
           look={{ fontSize: 32, fontWeight: '700', textAlign: 'center', minHeight: 68 }} />

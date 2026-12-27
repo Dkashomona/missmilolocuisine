@@ -11,7 +11,7 @@ const start = async () => {
     // As one block, names stay on the line of their price. Looking for parts finds the store name on top better.
     for (const tessedit_pageseg_mode of [PSM.SINGLE_BLOCK, PSM.AUTO]) {
       await made.setParameters({ tessedit_pageseg_mode, preserve_interword_spaces: '1' })
-      texts.push((await made.recognize(picture)).data.text)
+      texts.push((await made.recognize(picture, { rotateAuto: true })).data.text)
     }
     return texts
   }

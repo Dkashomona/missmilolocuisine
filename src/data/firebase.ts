@@ -4,21 +4,26 @@ import {
   signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth'
 import { collection, connectFirestoreEmulator, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
+import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
 import { connectStorageEmulator, deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage'
 import { localEmail, settings } from '../config'
 import { google, startAuth, startDb } from '../platform/firebase-start'
 import type { CollectionName, Collections } from '../types'
+import type { Answer, Question } from '../smart'
 import type { Backend, Member, Person, Role, Team } from './backend'
 
 const app = initializeApp(settings!)
 const auth = startAuth(app)
 const db = startDb(app)
 const storage = getStorage(app)
+const functions = getFunctions(app, 'us-east1')
+const readMoney = httpsCallable<Question | { from: 'hello' }, Answer & { ready?: boolean }>(functions, 'readMoney', { timeout: 65_000 })
 
 if (localEmail) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
   connectStorageEmulator(storage, '127.0.0.1', 9199)
+  connectFunctionsEmulator(functions, '127.0.0.1', 5001)
 }
 
 export const signInGoogle = () => google(auth, localEmail)
@@ -139,6 +144,7 @@ const team: Team = {
 }
 
 function backendFor(user: User, role: Role): Backend {
+  let ready: Promise<boolean> | undefined
   return {
     sample: false,
     role,
@@ -171,6 +177,13 @@ function backendFor(user: User, role: Role): Backend {
     },
     photoUrl: (path) => getDownloadURL(ref(storage, path)),
     removePhoto: (path) => deleteObject(ref(storage, path)),
+    reader: {
+      ready() {
+        ready ??= readMoney({ from: 'hello' }).then((r) => r.data.ready === true, () => { ready = undefined; return false })
+        return ready
+      },
+      read: async (q) => (await readMoney(q)).data,
+    },
     team: role === 'admin' ? team : undefined,
     signOut: leave,
   }

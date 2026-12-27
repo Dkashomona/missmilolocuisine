@@ -148,6 +148,18 @@ export function sampleBackend(): Backend {
       this.put('jobs', job)
       for (const e of money) this.put('entries', e)
     },
+    reader: {
+      ready: async () => true,
+      async read({ from, kind, today }) {
+        await new Promise((done) => setTimeout(done, 1500))
+        const heard = 'This is a sample answer. The real app writes what you said here.'
+        if (kind === 'sale') return { heard, amount: 250, day: today, method: 'Cash' }
+        return {
+          heard: from === 'voice' ? heard : undefined, amount: 45.3, tax: 2.31, day: today, store: 'Family market', method: 'Cash', what: 'Food',
+          items: [{ name: 'Sample rice, 20 lb', amount: 21.99 }, { name: 'Sample chicken', amount: 14.5 }, { name: 'Sample oil', amount: 6.5 }],
+        }
+      },
+    },
     async savePhoto(id, picture) {
       photos.set(id, picture)
       return id
