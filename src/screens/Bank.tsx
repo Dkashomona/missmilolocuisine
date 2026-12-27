@@ -7,7 +7,7 @@ import { fromDay, niceDay } from '../dates'
 import { dollars } from '../money'
 import { salesByMethod } from '../reports'
 import { PLACES, type Check, type Entry, type Move, type Place } from '../types'
-import { Btn, Card, Fold, Head, LineTools, LinkBtn, Open, Row, s, Select, Sheet, T, Two } from '../ui'
+import { Btn, Card, Columns, Fold, Head, LineTools, LinkBtn, Open, Row, s, Select, Sheet, T, Two } from '../ui'
 
 const day = (d: string) => fromDay(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${dollars(Math.abs(n))}`
@@ -32,7 +32,7 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
   return (
     <>
       <Head><T h1>Bank check</T><Btn main onPress={() => setOpen({ check: undefined })}>Count money</Btn></Head>
-      {!c ? (
+      <Columns left={!c ? (
         <Card title="How much is in the bank?">
           <T tone="muted">Tap "Count money" and type what is in the bank and in cash today. The app then compares it with what Miss Milolo made, and shows if money is missing.</T>
         </Card>
@@ -46,6 +46,9 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
           {c.openings.length > 1 && (
             <Select id="opening" label="Compare from" value={c.opening?.id ?? ''} onPick={setFrom} options={c.openings.map((x) => ({ value: x.id, name: `Count of ${day(x.date)}, ${dollars(checkTotal(x))}` }))} />
           )}
+        </>
+      )} right={<>
+        {c && (
           <Fold title="How this adds up">
             <Sum first name={c.opening ? `Counted on ${day(c.opening.date)}` : 'Started with (no earlier count)'} value={dollars(c.opening ? checkTotal(c.opening) : 0)} />
             <Sum name="Sold" value={signed(c.made.sold)} onPress={show('Sold', 'sale')} />
@@ -56,8 +59,7 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
             <Sum bold name={`Really there, ${c.latest.date === today ? 'today' : day(c.latest.date)}`} value={dollars(c.found)} />
             {!c.opening && <T small tone="muted">With no earlier count, the app starts from $0 and uses every sale and expense typed in. For a better answer, count the money for an earlier day too.</T>}
           </Fold>
-        </>
-      )}
+        )}
       {rows.moves.length > 0 && (
         <Fold title="Where money went" note={String(rows.moves.length)} closed>
           {moveRows(rows.moves)}
@@ -73,6 +75,7 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
           ))}
         </Fold>
       )}
+      </>} />
       {open && 'reason' in open && c && (
         <Sheet title={open.reason} onClose={close}><View>{moveRows(c.moves.filter((m) => m.reason === open.reason))}</View></Sheet>
       )}

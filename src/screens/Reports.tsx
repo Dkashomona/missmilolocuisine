@@ -7,7 +7,7 @@ import { dollars } from '../money'
 import { canShare, saveFile, shareFile } from '../platform/share-file'
 import { between, inside, salesByMethod, spendingBy, totals, type Totals } from '../reports'
 import type { Entry } from '../types'
-import { Bars, Btn, Card, Facts, Fold, Head, Row, Segments, T } from '../ui'
+import { Bars, Btn, Card, Columns, Facts, Fold, Head, Row, Segments, T } from '../ui'
 import { Bank } from './Bank'
 
 const SIDES = ['All', 'Food truck', 'Catering'] as const
@@ -15,7 +15,7 @@ const COUNT: Record<Unit, number> = { Day: 14, Week: 8, Month: 12, '3 months': 8
 const BEFORE: Record<Unit, string> = { Day: 'Day before', Week: 'Week before', Month: 'Month before', '3 months': '3 months before', Year: 'Year before' }
 /** Checked for contrast and colour blindness on the card. */
 const SOLD = '#1fa37a'
-const SPENT = '#c98a1b'
+const SPENT = '#5f86ea'
 const gainOf = (t: Totals) => `${t.gain < 0 ? '−' : ''}${dollars(Math.abs(t.gain))}`
 
 export function Reports({ bank, ...ctx }: Ctx & { bank: boolean }) {
@@ -59,12 +59,13 @@ function Evolution({ rows, today, openList }: Ctx) {
       <T h1>Reports</T>
       <Segments label="Show" options={SIDES} value={side} onPick={setSide} />
       <Segments label="By" small options={UNITS} value={unit} onPick={(u) => { setUnit(u); setBack(0); setPicked(undefined) }} />
+      <Columns left={<>
       <Card>
         <Head>
           <T h2>Sold and spent</T>
           <View style={{ flexDirection: 'row', gap: 14 }}><Key name="Sold" fill={SOLD} /><Key name="Spent" fill={SPENT} /></View>
         </Head>
-        <Columns units={units} unit={unit} at={at} onPick={(u) => setPicked(u)} />
+        <Chart units={units} unit={unit} at={at} onPick={(u) => setPicked(u)} />
         <Head>
           <Btn label="Earlier" disabled={units[0].range[0] <= oldest} onPress={() => move(count)}>‹ Earlier</Btn>
           <Btn label="Later" disabled={!back} onPress={() => move(-Math.min(count, back))}>Later ›</Btn>
@@ -80,6 +81,7 @@ function Evolution({ rows, today, openList }: Ctx) {
         ]} />
         {now.range[1] >= today && unit !== 'Day' && <T small tone="muted">This {unit === '3 months' ? 'period' : unit.toLowerCase()} is not over yet.</T>}
       </Card>
+      </>} right={<>
       <Fold title="Export" closed>
         <T small tone="muted">Makes a file for {unitName(unit, now.range)}{side === 'All' ? '' : `, ${side.toLowerCase()} only`}. It opens in Excel or Google Sheets.</T>
         <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -103,6 +105,7 @@ function Evolution({ rows, today, openList }: Ctx) {
             right={<T num tone={u.gain < 0 ? 'danger' : undefined}>{gainOf(u)}</T>} />
         ))}
       </Fold>
+      </>} />
     </>
   )
 }
@@ -125,7 +128,7 @@ const tick = (cents: number) => {
 }
 
 const HEIGHT = 180
-function Columns({ units, unit, at, onPick }: { units: ({ range: [string, string] } & Totals)[]; unit: Unit; at: number; onPick: (from: string) => void }) {
+function Chart({ units, unit, at, onPick }: { units: ({ range: [string, string] } & Totals)[]; unit: Unit; at: number; onPick: (from: string) => void }) {
   const top = ceiling(Math.max(...units.flatMap((u) => [u.sold, u.spent])))
   const skip = units.length > 8 ? 2 : 1
   const tall = (n: number) => (n ? Math.max(2, (n / top) * HEIGHT) : 0)

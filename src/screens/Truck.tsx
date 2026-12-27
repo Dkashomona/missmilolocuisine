@@ -5,6 +5,6 @@ import { SideMoney } from './SideMoney'
 export const Truck = (ctx: Ctx) => (
   <>
     <T h1>Food truck</T>
-    <SideMoney side="truck" ctx={ctx} />
+    <SideMoney side="truck" ctx={ctx} split />
   </>
 )

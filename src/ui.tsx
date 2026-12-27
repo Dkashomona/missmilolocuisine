@@ -85,9 +85,28 @@ export const LinkBtn = ({ children, onPress }: { children: string; onPress: () =
 
 export function Aurora({ dim, children }: { dim?: boolean; children: ReactNode }) {
   return (
-    <ImageBackground source={require('../assets/aurora.jpg')} resizeMode="cover" style={{ flex: 1, backgroundColor: color.bg }}>
+    <ImageBackground source={require('../assets/aurora.jpg')} resizeMode="cover" style={{ flex: 1, backgroundColor: color.bg }}
+      // A browser would keep the size of the picture itself, which is smaller than a big screen.
+      imageStyle={{ width: '100%', height: '100%' }}>
       <View style={{ flex: 1, backgroundColor: dim ? '#0b1a22a6' : undefined }}>{children}</View>
     </ImageBackground>
+  )
+}
+
+/** From this width on, a page has two columns. */
+const LAPTOP = 1000
+export const PAGE = 1400
+export const useLaptop = () => useWindowDimensions().width >= LAPTOP
+
+/** Two parts of a page: next to each other on a laptop, one after the other on a phone. */
+export function Columns({ left, right }: { left: ReactNode; right: ReactNode }) {
+  const laptop = useLaptop()
+  const part = [{ gap: 12 }, laptop && { flex: 1, minWidth: 0 }]
+  return (
+    <View style={laptop ? { flexDirection: 'row', alignItems: 'flex-start', gap: 16 } : { gap: 12 }}>
+      <View style={part}>{left}</View>
+      <View style={part}>{right}</View>
+    </View>
   )
 }
 

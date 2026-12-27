@@ -8,7 +8,7 @@ import { itemsOf, type DocKind } from '../messages'
 import { askDropJob, jobMoney } from '../reports'
 import type { Entry, Job } from '../types'
 import { DateInput } from '../DateInput'
-import { Btn, Card, Check, Facts, Field, Flat, Fold, Head, LineTools, Pill, Sure, s, T, Two } from '../ui'
+import { Btn, Card, Check, Columns, Facts, Field, Flat, Fold, Head, LineTools, Pill, Sure, s, T, Two } from '../ui'
 import { SendSheet } from '../SendSheet'
 import { EntryList } from './EntryList'
 
@@ -57,6 +57,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
       </Head>
       {sure && <Card><Sure ask={askDropJob(job, rows.entries)} onNo={() => setSure(false)} onYes={() => { ctx.dropJob(job); onBack() }} /></Card>}
       <View style={{ gap: 6 }}><T h1>{job.client}</T><Pill>{job.status}</Pill></View>
+      <Columns left={<>
       <Card title="Money">
         <Facts rows={[
           { name: m.gain < 0 ? 'Loss so far' : 'Gain so far', value: dollars(Math.abs(m.gain)), tone: m.gain < 0 ? 'danger' : 'good' },
@@ -82,6 +83,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
         {!job.price && <T small tone="muted">Set the price first, with "Edit".</T>}
         {!m.sold && <T small tone="muted">The receipt opens after the first payment.</T>}
       </Card>
+      </>} right={<>
       <Fold title="Event">
         <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
       </Fold>
@@ -102,6 +104,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
           <Btn disabled={!text.trim() || !day} onPress={addReminder}>{editing ? 'Save' : 'Add'}</Btn>
         </View>
       </Fold>
+      </>} />
       {send && <SendSheet kind={send} job={job} ctx={ctx} onClose={() => setSend(undefined)} />}
     </>
   )

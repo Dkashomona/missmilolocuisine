@@ -18,7 +18,7 @@ import { Reports } from './screens/Reports'
 import { Stores } from './screens/Stores'
 import { Truck } from './screens/Truck'
 import type { CollectionName, Collections, Entry, Job } from './types'
-import { Aurora, Btn, color, Glass, Hourglass, IconBtn, Logo, Notice, Sheet, T, Working } from './ui'
+import { Aurora, Btn, color, Glass, Hourglass, IconBtn, Logo, Notice, PAGE, Sheet, T, useLaptop, Working } from './ui'
 
 const TABS = ['Home', 'Catering', 'Truck', 'Stores', 'Reports'] as const
 type Tab = (typeof TABS)[number]
@@ -70,6 +70,7 @@ function useToday() {
 
 export function App({ backend, changePin }: { backend: Backend; changePin: () => void }) {
   const today = useToday()
+  const laptop = useLaptop()
   const [rows, setRows] = useState<Partial<Rows>>({})
   const [broken, setBroken] = useState(false)
   const [tab, setTab] = useState<Tab>('Home')
@@ -229,7 +230,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
         </Pressable>
       )}
       <ScrollView ref={main} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, paddingBottom: 32, gap: 12 }}>
+        <View style={{ width: '100%', maxWidth: laptop ? PAGE : 720, alignSelf: 'center', padding: 16, paddingBottom: 32, gap: 12 }}>
           {backend.sample && (
             <View style={{ backgroundColor: color.dark, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 }}>
               <T small>These are sample numbers. You can try everything, but nothing is kept.</T>

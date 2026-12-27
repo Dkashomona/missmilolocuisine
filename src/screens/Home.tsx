@@ -4,10 +4,10 @@ import { Pressable, useWindowDimensions, View } from 'react-native'
 import type { Ctx } from '../App'
 import { addDays, niceDay, niceTime, PERIODS, periodRange, type Period } from '../dates'
 import { dollars } from '../money'
-import { between, dueReminders, inside, salesByMethod, totals } from '../reports'
+import { between, dueReminders, inside, salesByMethod, spendingBy, totals } from '../reports'
 import { newestCheck } from '../bank'
 import type { Check as MoneyCount, Entry } from '../types'
-import { Bars, Btn, Check, color, Drawing, Fold, Open, Pill, Ring, Row, s, Segments, T, Two } from '../ui'
+import { Bars, Btn, Check, color, Columns, Drawing, Fold, Open, PAGE, Pill, Ring, Row, s, Segments, T, Two, useLaptop } from '../ui'
 import { VoiceButton } from '../VoiceButton'
 
 const WORDS: Record<Period, string> = { Today: 'today', Week: 'this week', Month: 'this month' }
@@ -33,7 +33,7 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
   const { width } = useWindowDimensions()
   const big = dollars(Math.abs(all.gain))
   return (
-    <>
+    <Columns left={<>
       <View style={s.box}>
         {fast.voice
           ? <VoiceButton title="In a hurry?" hint={'Add a receipt photo, or hold and say "Sold 200 dollars cash"'} beside={<Scan onPress={fast.scan} />} onDone={fast.heard} onProblem={fast.problem} />
@@ -65,6 +65,7 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
         <Btn main style={s.half} onPress={() => openEntry({ kind: 'sale' })}>Add sale</Btn>
         <Btn main style={s.half} onPress={() => openEntry({ kind: 'expense' })}>Add expense</Btn>
       </Two>
+    </>} right={<>
       {due.length > 0 && (
         <Fold title="Reminders" note={String(due.length)}>
           {due.map(({ job, reminder }, i) => (
@@ -86,6 +87,9 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
           </Open>
         ))}
       </Two>
+      <Fold title="What you spent on" note={WORDS[period]}>
+        {all.spent ? <Bars rows={spendingBy(entries, (e) => e.category ?? 'Other')} format={dollars} onOpen={(c) => show(c, (e) => e.kind === 'expense' && (e.category ?? 'Other') === c)} /> : <T tone="muted">Nothing spent {WORDS[period]} yet.</T>}
+      </Fold>
       <Fold title="How customers paid" note={WORDS[period]}>
         {methods.length ? <Bars rows={methods} format={dollars} onOpen={(m) => show(`${m} sales`, (e) => e.kind === 'sale' && e.method === m)} /> : <T tone="muted">No sales {WORDS[period]} yet.</T>}
       </Fold>
@@ -95,7 +99,7 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
             right={<Pill>{j.status}</Pill>} onPress={() => goJob(j.id)} />
         )) : <T tone="muted">Nothing booked yet.</T>}
       </Fold>
-    </>
+    </>} />
   )
 }
 
@@ -108,10 +112,11 @@ const Scan = ({ onPress }: { onPress: () => void }) => (
 
 /** The most important numbers: what the last money count found. Only the admin sees them. */
 const Holding = ({ count, today, onPress }: { count?: MoneyCount; today: string; onPress: () => void }) => {
+  const laptop = useLaptop()
   const { width } = useWindowDimensions()
   const longest = Math.max(...[count?.bank, count?.cash].map((n) => dollars(n ?? 0).length))
   // Half of the card, so the whole amount always shows.
-  const size = Math.min(28, (Math.min(width, 720) - 116) / 2 / longest / 0.62)
+  const size = Math.min(28, ((laptop ? (Math.min(width, PAGE) - 48) / 2 : Math.min(width, 720)) - 116) / 2 / longest / 0.62)
   return (
     <Open label={count ? `In the bank ${dollars(count.bank)}, cash ${dollars(count.cash)}` : 'Type what is in the bank and in cash'} onPress={onPress}
       style={{ borderWidth: 2, borderColor: color.gold, borderRadius: 14, backgroundColor: '#0a1a22cc', boxShadow: '0 0 24px #f0c465a6', padding: 14, gap: 6 }}>

@@ -3,7 +3,7 @@ import { Image, Platform, Pressable, useWindowDimensions, View } from 'react-nat
 import type { Ctx } from './App'
 import { newId, type Backend } from './data/backend'
 import { DateInput } from './DateInput'
-import { niceDay } from './dates'
+import { fromDay, niceDay } from './dates'
 import { dollars, moneyInput, parseMoney } from './money'
 import { getPhoto } from './photo'
 import { canRead, readText } from './platform/read-receipt'
@@ -12,7 +12,7 @@ import { jobMoney, withTax } from './reports'
 import { CATEGORIES, EXPENSE_METHODS, SALE_METHODS, type Entry, type Kind, type Method, type Line, type Side } from './types'
 import { asText, saidKind, toFill, type Fill } from './smart'
 import { VoiceButton } from './VoiceButton'
-import { Actions, Btn, Chips, Facts, Field, Flat, Fold, Labeled, s, Segments, Select, Sheet, T, Two, Working } from './ui'
+import { Actions, Btn, Chips, color, Facts, Field, Flat, Labeled, s, Segments, Select, Sheet, T, Two, Working } from './ui'
 import { same, spelled, WordField, wordList } from './WordField'
 
 /** `picture` and `recording` come from the fast buttons on Home, and are read as soon as the form opens. */
@@ -58,7 +58,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
   const [busy, setBusy] = useState<'' | 'reading' | 'listening' | 'saving'>(fast.recording ? 'listening' : fast.picture ? 'reading' : '')
   const [items, setItems] = useState<Line[]>(old?.items ?? [])
   /** Set while the app asks if what it read or heard is right. */
-  const [ask, setAsk] = useState<{ heard?: string; tax?: number }>()
+  const [ask, setAsk] = useState<{ heard?: string; tax?: number; unsure?: string[] }>()
   const [smart, setSmart] = useState(false)
   const [read, setRead] = useState('')
   const reading = useRef(0)
@@ -102,7 +102,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     setTarget(id)
   }
 
-  const fillIn = (f: Fill, as = kind) => {
+  const fillIn = (f: Fill, from: 'photo' | 'voice', as = kind) => {
     setKind(as)
     if (f.target) setTarget(f.target === 'truck' ? TRUCK : f.target)
     if (f.amount) setAmount(moneyInput(f.amount))
@@ -118,7 +118,8 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       if (f.items.length) setItems(f.items)
     }
     if (more) setNote(more)
-    setAsk({ heard: f.heard, tax: f.tax })
+    // With no day said, today is meant. A receipt always has its day.
+    setAsk({ heard: f.heard, tax: f.tax, unsure: [...(from === 'photo' && !f.date ? ['the day'] : []), ...(f.method ? [] : ['how it was paid'])] })
   }
   /** Sends the picture or the recording to the online reader and fills in the form with the answer. */
   const readOnline = async (from: 'photo' | 'voice', uri: string) => {
@@ -135,7 +136,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     try {
       const f = await readOnline('voice', uri)
       if (mine !== reading.current) return
-      if (f.heard || f.amount) fillIn(f, fast.recording ? saidKind(f.heard) : kind)
+      if (f.heard || f.amount) fillIn(f, 'voice', fast.recording ? saidKind(f.heard) : kind)
       else setError('I heard nothing. Hold the button and speak close to the microphone.')
     } catch (e) {
       const full = (e as { code?: string }).code === 'functions/resource-exhausted'
@@ -153,7 +154,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
         const f = await readOnline('photo', picked)
         if (mine !== reading.current) return
         if (f.amount) {
-          fillIn(f)
+          fillIn(f, 'photo')
           setBusy('')
           return
         }
@@ -177,7 +178,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
       else if (name && ctx.admin && !storeId) { setStoreId(NEW_STORE); setStoreName(name) }
       const place = known ? stores.find((x) => x.id === known)?.name : undefined
       const facts = [total && dollars(total), place && `at ${place}`, day && `on ${niceDay(day, ctx.today)}`].filter(Boolean).join(' ')
-      if (total) setAsk({})
+      if (total) setAsk({ unsure: [...(day ? [] : ['the day']), 'how it was paid'] })
       else setRead(`I could not read the total${facts ? `, only ${facts}` : ''}. Type the amount. The photo is attached.`)
     } catch {
       if (mine === reading.current) setRead('I could not read this receipt. Type the amount. The photo is attached.')
@@ -256,6 +257,24 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     })
   }
 
+  /** What this month already went to the same "What for", and with this expense. */
+  const goes = () => {
+    if (kind !== 'expense' || !category.trim() || !date) return null
+    const what = spelled(category, [...whats, ...used])
+    const month = fromDay(date).toLocaleDateString('en-US', { month: 'long' })
+    const before = others.filter((e) => e.kind === 'expense' && same(e.category ?? 'Other', what) && e.date.slice(0, 7) === date.slice(0, 7)).reduce((n, e) => n + e.amount, 0)
+    const fresh = ![...whats, ...used].some((w) => same(w, what))
+    return (
+      <View style={[s.box, { borderColor: color.border }]}>
+        <View style={s.between}>
+          <T bold style={{ flex: 1 }}>{what} in {month}</T>
+          <T num tone="main" style={{ fontSize: 20, lineHeight: 26 }}>{dollars(before + cents)}</T>
+        </View>
+        <T small tone="muted">{fresh ? 'New. It goes on your list when you save.' : before ? `${dollars(before)} before${cents ? `, ${dollars(cents)} now` : ''}` : `The first one in ${month}`}</T>
+      </View>
+    )
+  }
+
   const shown = picture ?? (photo ? photoUrl : '')
   const day = <Labeled label="Day"><DateInput id="day" label="Day" value={date} onChange={setDate} /></Labeled>
   const who = (
@@ -269,9 +288,10 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
     </Pressable>
   )
   const list = kind === 'expense' && items.length > 0 && (
-    <Fold title="Items" note={String(items.length)} closed>
-      {items.map((l, i) => <View key={i} style={[s.between, i > 0 && s.above]}><T style={{ flex: 1 }}>{l.name}</T><T num>{l.amount ? dollars(l.amount) : ''}</T></View>)}
-    </Fold>
+    <View style={s.box}>
+      <View style={s.between}><T bold>Items</T><T small tone="muted">{items.length}</T></View>
+      {items.map((l, i) => <View key={i} style={[s.between, i > 0 && s.above]}><T style={{ flex: 1 }}>{l.name}</T><T num>{l.amount ? dollars(l.amount) : 'No price'}</T></View>)}
+    </View>
   )
   const either = fast.recording && <Segments small label="Sale or expense" options={KINDS} value={kind === 'sale' ? 'Sale' : 'Expense'} onPick={(k) => setKind(k === 'Sale' ? 'sale' : 'expense')} />
   if (!ask && !read && !error && ((fast.recording && busy === 'listening') || (fast.picture && picture === fast.picture && busy === 'reading'))) {
@@ -306,8 +326,10 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
         {either}
         {ask.heard && <View style={s.box}><T small bold tone="muted">You said</T><T>{ask.heard}</T></View>}
         {photoBox}
+        {!!ask.unsure?.length && <T small tone="warn" role="status">I did not find {ask.unsure.join(' or ')}. Please check it.</T>}
         <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
         {list}
+        {goes()}
       </Sheet>
     )
   }
@@ -337,7 +359,6 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
           )}
         </View>
       )}
-      {list}
       <View style={{ gap: 6 }}>
         <Field id="amount" label="Amount" inputMode="decimal" autoComplete="off" autoFocus={!old} selectTextOnFocus={!old} placeholder="$0.00" value={amount} onChangeText={setAmount}
           look={{ fontSize: 32, fontWeight: '700', textAlign: 'center', minHeight: 68 }} />
@@ -356,8 +377,10 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete }: {
           {storeId === NEW_STORE && <Field id="store-name" label="New store name" autoFocus={!storeName} value={storeName} onChangeText={setStoreName} />}
           <WordField id="what" label="What for" placeholder="Type it, like Uniforms" words={whats} value={category} onChange={setCategory}
             onRemove={ctx.admin ? (w) => ctx.save('business', { ...business, id: 'main', hiddenWhat: [...hidden, w] }, true) : undefined} />
+          {goes()}
         </>
       )}
+      {list}
       <Field id="note" label="Note" placeholder="Only if you want" value={note} onChangeText={setNote} />
       {now && (
         <View style={s.box}>

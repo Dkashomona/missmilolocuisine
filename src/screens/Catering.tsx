@@ -12,7 +12,7 @@ import { Calendar } from './Calendar'
 import { SideMoney } from './SideMoney'
 import { PackageForm } from '../PackageForm'
 import type { Job, Package } from '../types'
-import { Btn, Card, Fold, Head, LineTools, Row, s, T } from '../ui'
+import { Btn, Card, Columns, Fold, Head, LineTools, Row, s, T } from '../ui'
 
 export function Catering(ctx: Ctx) {
   const { rows, today, admin, save, drop, dropJob, openJob, goJob } = ctx
@@ -39,9 +39,11 @@ export function Catering(ctx: Ctx) {
   return (
     <>
       <Head><T h1>Catering</T><Btn main onPress={() => openJob()}>New job</Btn></Head>
+      <Columns left={<>
       <SideMoney side="catering" ctx={ctx} />
       {!rows.jobs.length && <Card title="No catering jobs yet"><T tone="muted">Add one with the guests, what they asked for, and the prep time.</T></Card>}
       <Calendar {...ctx} />
+      </>} right={<>
       {coming.length > 0 && <Fold title="Coming up" note={String(coming.length)}>{list(coming)}</Fold>}
       {rest.length > 0 && <Fold title="Past and cancelled" note={String(rest.length)} closed>{list(rest)}</Fold>}
       <Fold title="Packages" note={String(rows.packages.length)}>
@@ -62,8 +64,9 @@ export function Catering(ctx: Ctx) {
         {admin && <Btn onPress={() => setPack('new')}>New package</Btn>}
       </Fold>
       {admin && <Btn onPress={() => setFees(true)}>Extra items, fees and deposit</Btn>}
-      {fees && <FeesForm business={business} onClose={() => setFees(false)} onSave={(b) => { save('business', b); setFees(false) }} />}
       {admin && <Btn onPress={() => setDetails(true)}>{`Business details and tax${business?.taxRate ? `, ${percent(business.taxRate)}` : ''}`}</Btn>}
+      </>} />
+      {fees && <FeesForm business={business} onClose={() => setFees(false)} onSave={(b) => { save('business', b); setFees(false) }} />}
       {details && <BusinessForm business={business} onClose={() => setDetails(false)} onSave={(b) => { save('business', b); setDetails(false) }} />}
       {pack && (
         <PackageForm pack={pack === 'new' ? undefined : pack} onClose={close}
