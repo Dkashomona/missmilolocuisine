@@ -18,7 +18,7 @@ import { Reports } from './screens/Reports'
 import { Stores } from './screens/Stores'
 import { Truck } from './screens/Truck'
 import type { CollectionName, Collections, Entry, Job } from './types'
-import { Aurora, color, Glass, Hourglass, IconBtn, Logo, Notice, T, Working } from './ui'
+import { Aurora, Btn, color, Glass, Hourglass, IconBtn, Logo, Notice, Sheet, T, Working } from './ui'
 
 const TABS = ['Home', 'Catering', 'Truck', 'Stores', 'Reports'] as const
 type Tab = (typeof TABS)[number]
@@ -28,7 +28,7 @@ const SAVING: Record<Exclude<CollectionName, 'entries'>, string> = {
   checks: 'Saving your money count…', moves: 'Saving where the money went…', reasons: 'Saving your list…', daysOff: 'Saving the day…',
 }
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
-type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job; date?: string } | { kind: 'account' }
+type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job; date?: string } | { kind: 'account' } | { kind: 'photo' }
 
 export interface Ctx {
   rows: Rows
@@ -136,6 +136,10 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
 
   const ready: Rows = { packages: [], daysOff: [], business: [], checks: [], moves: [], reasons: [], entries: taxed, stores: rows.stores, jobs: rows.jobs }
   for (const name of ['packages', 'daysOff', 'business', 'checks', 'moves', 'reasons'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
+  const scan = (from: 'camera' | 'library') => getPhoto(from).then(
+    (picture) => { if (picture) setSheet({ kind: 'entry', draft: { kind: 'expense', picture } }) },
+    (e) => say((e as Error).message === 'camera' ? 'The camera is not allowed. Turn it on for this app in the phone settings, or upload a photo.' : 'This picture could not be read. Try another one, or take it again.'),
+  )
   const putBack: Ctx['save'] = (name, row) =>
     work('Putting it back…', backend.put(name, 'tax' in row ? { ...row, tax: undefined } : row), 'Put back', 'That could not be put back. Try again.')
   const ctx: Ctx = {
@@ -162,11 +166,8 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     openEntry: (draft) => setSheet({ kind: 'entry', draft }),
     fast: {
       voice,
-      // A browser on a phone asks by itself: camera or gallery.
-      scan: () => getPhoto(Platform.OS === 'web' ? 'library' : 'camera').then(
-        (picture) => { if (picture) setSheet({ kind: 'entry', draft: { kind: 'expense', picture } }) },
-        (e) => say((e as Error).message === 'camera' ? 'The camera is not allowed. Turn it on for this app in the phone settings.' : 'This picture could not be read. Try taking it again.'),
-      ),
+      // A browser opens its own window for this: the files of a computer, or the camera and gallery of a phone.
+      scan: () => (Platform.OS === 'web' ? scan('library') : setSheet({ kind: 'photo' })),
       heard: (recording) => setSheet({ kind: 'entry', draft: { kind: 'expense', recording } }),
       problem: say,
     },
@@ -257,6 +258,12 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       {sheet?.kind === 'entry' && (
         <EntryForm ctx={ctx} backend={backend} draft={sheet.draft} onClose={() => setSheet(undefined)} onDelete={(entry) => { ctx.dropEntry(entry); setSheet(undefined) }}
           onSave={(entry) => { save('entries', entry); setSheet(undefined) }} />
+      )}
+      {sheet?.kind === 'photo' && (
+        <Sheet title="Add a receipt" onClose={() => setSheet(undefined)}>
+          <Btn main onPress={() => scan('camera')}>Take a photo</Btn>
+          <Btn onPress={() => scan('library')}>Upload a photo</Btn>
+        </Sheet>
       )}
       {sheet?.kind === 'account' && <AccountSheet backend={backend} changePin={() => { setSheet(undefined); changePin() }} team={team} say={say} onClose={() => setSheet(undefined)} />}
       {sheet?.kind === 'job' && (

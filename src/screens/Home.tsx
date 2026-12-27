@@ -36,10 +36,10 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
     <>
       <View style={s.box}>
         {fast.voice
-          ? <VoiceButton title="In a hurry?" hint={'Scan a receipt, or hold and say "Sold 200 dollars cash"'} beside={<Scan onPress={fast.scan} />} onDone={fast.heard} onProblem={fast.problem} />
+          ? <VoiceButton title="In a hurry?" hint={'Add a receipt photo, or hold and say "Sold 200 dollars cash"'} beside={<Scan onPress={fast.scan} />} onDone={fast.heard} onProblem={fast.problem} />
           : (
             <View style={s.between}>
-              <View style={{ flex: 1 }}><T bold>In a hurry?</T><T small tone="muted">Scan a receipt to add an expense</T></View>
+              <View style={{ flex: 1 }}><T bold>In a hurry?</T><T small tone="muted">Add a receipt photo, and the app reads it</T></View>
               <Scan onPress={fast.scan} />
             </View>
           )}
@@ -100,7 +100,7 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
 }
 
 const Scan = ({ onPress }: { onPress: () => void }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel="Scan a receipt" onPress={onPress}
+  <Pressable accessibilityRole="button" accessibilityLabel="Add a receipt photo" onPress={onPress}
     style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff14', borderWidth: 1.5, borderColor: color.main, opacity: pressed ? 0.6 : 1 })}>
     <Drawing icon="camera" ink={color.main} size={26} />
   </Pressable>
