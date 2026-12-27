@@ -7,7 +7,7 @@ import { newId } from './data/backend'
 import { fromItems, ItemsField, toItems } from './ItemsField'
 import { itemsOf, packageLine, packagePrice } from './messages'
 import { dollars, moneyInput, parseMoney, parsePercent } from './money'
-import { jobTax } from './reports'
+import { askDropJob, jobTax } from './reports'
 import { JOB_STATUSES, type Job } from './types'
 import { Actions, Check, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
 
@@ -56,7 +56,6 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
   const rate = parsePercent(tax)
   const typed = parseMoney(f.price) ?? 0
   const busy = f.date ? busyText(f.date, ctx.rows, job?.id) : ''
-  const hasMoney = job && ctx.rows.entries.some((e) => e.jobId === job.id)
 
   const submit = () => {
     const whole = (n: string) => (n.trim() === '' ? 0 : /^\d+$/.test(n.trim()) ? Number(n) : NaN)
@@ -77,7 +76,7 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
 
   return (
     <Sheet title={job ? 'Change catering job' : 'New catering job'} sub={job?.client} onClose={onClose}
-      foot={<Actions error={error} onCancel={onClose} onSave={submit} onDelete={job && !hasMoney ? () => onDelete(job) : undefined} />}>
+      foot={<Actions error={error} onCancel={onClose} onSave={submit} ask={job && askDropJob(job, ctx.rows.entries)} onDelete={job && (() => onDelete(job))} />}>
       <Field id="client" label="Customer or event" value={f.client} onChangeText={set('client')} />
       <Two>
         <Labeled label="Event day" style={s.half}><DateInput id="date" label="Event day" value={f.date} onChange={set('date')} mark={taken} /></Labeled>
@@ -109,7 +108,6 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
       <Field id="phone" label="Phone" inputMode="tel" value={f.phone} onChangeText={set('phone')} />
       <Field id="email" label="Email" inputMode="email" autoCapitalize="none" value={f.email} onChangeText={set('email')} />
       <Chips label="Status" options={JOB_STATUSES} value={status} onPick={setStatus} />
-      {hasMoney && <T small tone="muted">This job has money recorded, so it can be cancelled but not deleted.</T>}
     </Sheet>
   )
 }

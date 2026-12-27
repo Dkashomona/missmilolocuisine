@@ -53,6 +53,12 @@ export function jobMoney(job: Job, entries: Entry[]): JobMoney {
   return { ...t, taxDue, total, owed: job.status === 'Cancelled' ? 0 : Math.max(0, total - t.sold) }
 }
 
+/** The question before a job goes away. Its money goes with it, so the totals stay true. */
+export function askDropJob(job: Job, entries: Entry[]) {
+  const n = entries.filter((e) => e.jobId === job.id).length
+  return n ? `Delete ${job.client} and its ${n === 1 ? 'payment or expense' : `${n} payments and expenses`}? To keep the money in your totals, mark the job Cancelled instead.` : `Delete ${job.client}?`
+}
+
 export function storeSpending(storeId: string, entries: Entry[]) {
   const mine = entries.filter((e) => e.storeId === storeId && e.kind === 'expense')
   return {

@@ -5,7 +5,7 @@ import { newId } from '../data/backend'
 import { addDays, niceDay, niceMinutes, niceTime, prepStart } from '../dates'
 import { dollars, percent } from '../money'
 import { itemsOf, type DocKind } from '../messages'
-import { jobMoney } from '../reports'
+import { askDropJob, jobMoney } from '../reports'
 import type { Entry, Job } from '../types'
 import { DateInput } from '../DateInput'
 import { Btn, Card, Check, Facts, Field, Flat, Fold, Head, Pill, Sure, s, T, Two } from '../ui'
@@ -46,10 +46,10 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
         <Btn onPress={onBack}>All jobs</Btn>
         <View style={s.line}>
           <Flat icon="edit" onPress={() => openJob(job)}>Edit</Flat>
-          {!entries.length && <Flat icon="trash" danger onPress={() => setSure(true)}>Delete</Flat>}
+          <Flat icon="trash" danger onPress={() => setSure(true)}>Delete</Flat>
         </View>
       </Head>
-      {sure && <Card><Sure onNo={() => setSure(false)} onYes={() => { ctx.drop('jobs', job); onBack() }} /></Card>}
+      {sure && <Card><Sure ask={askDropJob(job, rows.entries)} onNo={() => setSure(false)} onYes={() => { ctx.dropJob(job); onBack() }} /></Card>}
       <View style={{ gap: 6 }}><T h1>{job.client}</T><Pill>{job.status}</Pill></View>
       <Card title="Money">
         <Facts rows={[

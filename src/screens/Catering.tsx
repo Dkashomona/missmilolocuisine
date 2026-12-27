@@ -1,18 +1,19 @@
 import { useState } from 'react'
+import { View } from 'react-native'
 import type { Ctx } from '../App'
 import { BusinessForm } from '../BusinessForm'
 import { niceDay } from '../dates'
 import { dollars, percent } from '../money'
-import { jobMoney } from '../reports'
+import { askDropJob, jobMoney } from '../reports'
 import { itemsOf, packageLine } from '../messages'
 import { Calendar } from './Calendar'
 import { SideMoney } from './SideMoney'
 import { PackageForm } from '../PackageForm'
 import type { Job, Package } from '../types'
-import { Btn, Card, Fold, Head, Row, T } from '../ui'
+import { Btn, Card, Fold, Head, LineTools, Row, s, T } from '../ui'
 
 export function Catering(ctx: Ctx) {
-  const { rows, today, admin, save, drop, openJob, goJob } = ctx
+  const { rows, today, admin, save, drop, dropJob, openJob, goJob } = ctx
   const [pack, setPack] = useState<Package | 'new'>()
   const [details, setDetails] = useState(false)
   const business = rows.business.find((b) => b.id === 'main')
@@ -22,11 +23,14 @@ export function Catering(ctx: Ctx) {
   const list = (jobs: Job[]) => jobs.map((j, i) => {
     const m = jobMoney(j, rows.entries)
     return (
-      <Row key={j.id} first={!i} title={j.client} detail={`${niceDay(j.date, today)} · ${j.guests} guests · ${j.status}`} onPress={() => goJob(j.id)}
+      <View key={j.id} style={i > 0 && s.above}>
+      <Row first title={j.client} detail={`${niceDay(j.date, today)} · ${j.guests} guests · ${j.status}`} onPress={() => goJob(j.id)}
         right={<>
           <T num tone={m.gain < 0 ? 'danger' : 'good'}>{dollars(Math.abs(m.gain))}</T>
           <T small tone="muted">{m.gain < 0 ? 'loss' : 'gain'}{j.status === 'Done' ? '' : ' so far'}</T>
         </>} />
+      <LineTools what={`${j.client}, ${niceDay(j.date, today)}`} ask={askDropJob(j, rows.entries)} onEdit={() => openJob(j)} onDelete={() => dropJob(j)} />
+      </View>
     )
   })
   return (
@@ -39,8 +43,11 @@ export function Catering(ctx: Ctx) {
       {rest.length > 0 && <Fold title="Past and cancelled" note={String(rest.length)} closed>{list(rest)}</Fold>}
       <Fold title="Packages" note={String(rows.packages.length)}>
         {[...rows.packages].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)).map((p, i) => (
-          <Row key={p.id} first={!i} faded={!p.active} title={p.name} detail={[!p.active && 'Hidden', itemsOf(p.includes).join(', ')].filter(Boolean).join(' · ')}
+          <View key={p.id} style={i > 0 && s.above}>
+          <Row first faded={!p.active} title={p.name} detail={[!p.active && 'Hidden', itemsOf(p.includes).join(', ')].filter(Boolean).join(' · ')}
             onPress={admin ? () => setPack(p) : undefined} right={<T small bold style={{ maxWidth: 130, textAlign: 'right' }}>{packageLine(p)}</T>} />
+          {admin && <LineTools what={p.name} ask={`Delete ${p.name}?`} onEdit={() => setPack(p)} onDelete={() => drop('packages', p)} />}
+          </View>
         ))}
         {!rows.packages.length && <T tone="muted">{admin ? 'Write your menus here with a price. Then pick one when you make a job.' : 'The admin has not written any packages yet.'}</T>}
         {admin && <Btn onPress={() => setPack('new')}>New package</Btn>}

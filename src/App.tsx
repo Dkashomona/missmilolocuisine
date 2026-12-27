@@ -39,6 +39,8 @@ export interface Ctx {
   drop: <K extends CollectionName>(name: K, row: Collections[K]) => void
   /** The same for a sale or expense, and its receipt photo. */
   dropEntry: (entry: Entry) => void
+  /** The same for a job, with its payments, expenses and photos. */
+  dropJob: (job: Job) => void
   openEntry: (draft: EntryDraft) => void
   /** Shows the sales and expenses behind a number. */
   openList: (list: ListOf) => void
@@ -143,6 +145,15 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       // The photo waits until the way back has closed.
       if (entry.photo) wait(14_000).then(() => { if (!undone) backend.removePhoto(entry.photo!).catch(() => {}) })
     },
+    dropJob: (job) => {
+      const money = taxed.filter((e) => e.jobId === job.id)
+      let undone = false
+      work('Deleting…', Promise.all([...money.map((e) => backend.remove('entries', e.id)), backend.remove('jobs', job.id)]).then(() => {}), 'Deleted', 'That was not deleted. Try again.', () => {
+        undone = true
+        work('Putting it back…', Promise.all([backend.put('jobs', job), ...money.map((e) => backend.put('entries', { ...e, tax: undefined }))]).then(() => {}), 'Put back', 'That could not be put back. Try again.')
+      })
+      wait(14_000).then(() => { if (!undone) for (const e of money) if (e.photo) backend.removePhoto(e.photo).catch(() => {}) })
+    },
     openEntry: (draft) => setSheet({ kind: 'entry', draft }),
     openList: setList,
     openJob: (job, date) => setSheet({ kind: 'job', job, date }),
@@ -151,7 +162,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   }
 
   const removeJob = (job: Job) => {
-    ctx.drop('jobs', job)
+    ctx.dropJob(job)
     setSheet(undefined)
     setJobId(undefined)
   }

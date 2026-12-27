@@ -264,11 +264,11 @@ export function Sheet({ title, sub, onClose, foot, children }: { title: string; 
 }
 
 /** The buttons at the bottom of a form. Delete asks once more. */
-export function Actions({ error, busy, onCancel, onSave, onDelete }: {
-  error?: string; busy?: boolean; onCancel: () => void; onSave: () => void; onDelete?: () => void
+export function Actions({ error, busy, ask, onCancel, onSave, onDelete }: {
+  error?: string; busy?: boolean; ask?: string; onCancel: () => void; onSave: () => void; onDelete?: () => void
 }) {
   const [sure, setSure] = useState(false)
-  if (sure && onDelete) return <Sure onNo={() => setSure(false)} onYes={onDelete} />
+  if (sure && onDelete) return <Sure ask={ask} onNo={() => setSure(false)} onYes={onDelete} />
   return (
     <View style={{ gap: 10 }}>
       {error ? <T tone="danger" role="alert">{error}</T> : null}
@@ -282,12 +282,30 @@ export function Actions({ error, busy, onCancel, onSave, onDelete }: {
   )
 }
 
-export const Sure = ({ onYes, onNo }: { onYes: () => void; onNo: () => void }) => (
+export const Sure = ({ ask = 'Delete this?', onYes, onNo }: { ask?: string; onYes: () => void; onNo: () => void }) => (
   <View role="alert" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-    <T bold style={{ flexGrow: 1 }}>Delete this?</T>
+    <T bold style={{ flexGrow: 1, flexShrink: 1, flexBasis: ask.length > 20 ? '100%' : 'auto' }}>{ask}</T>
     <Flat onPress={onNo}>Keep it</Flat>
     <Flat danger onPress={onYes}>Yes, delete</Flat>
   </View>
+)
+
+/** Edit and Delete under one line of a list. Delete asks first. */
+export function LineTools({ what, ask, onEdit, onDelete }: { what: string; ask?: string; onEdit: () => void; onDelete: () => void }) {
+  const [sure, setSure] = useState(false)
+  if (sure) return <View style={{ paddingBottom: 10 }}><Sure ask={ask} onNo={() => setSure(false)} onYes={() => { setSure(false); onDelete() }} /></View>
+  return (
+    <View style={{ flexDirection: 'row', gap: 18, marginTop: -6 }}>
+      <Small icon="edit" ink={color.main} label={`Edit ${what}`} onPress={onEdit}>Edit</Small>
+      <Small icon="trash" ink={color.danger} label={`Delete ${what}`} onPress={() => setSure(true)}>Delete</Small>
+    </View>
+  )
+}
+
+const Small = ({ icon, ink, label, onPress, children }: { icon: Icon; ink: string; label: string; onPress: () => void; children: string }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+    <Drawing icon={icon} ink={ink} size={16} /><T small bold style={{ color: ink }}>{children}</T>
+  </Pressable>
 )
 
 /** A quiet button with a thin line around it. `round` is for a word to pick, `on` for the picked one. */
