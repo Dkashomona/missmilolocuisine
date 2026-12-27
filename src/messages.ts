@@ -31,5 +31,5 @@ export const emailLink = (to: string, subject: string, text: string) =>
   `mailto:${encodeURIComponent(to.trim()).replace('%40', '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text.replace(/\n/g, '\r\n'))}`
 
 export const packagePrice = (p: Package, guests: number) => (p.per === 'guest' ? p.price * guests : p.price)
-export const packageLine = (p: Package) =>
+export const packageLine = (p: Package) => !p.price ? 'No price yet' :
   `${dollars(p.price)} ${p.per === 'guest' ? 'per guest' : 'for the event'}${p.minGuests ? `, from ${p.minGuests} guests` : ''}`

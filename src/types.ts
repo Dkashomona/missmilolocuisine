@@ -46,6 +46,9 @@ export interface Reminder {
   done: boolean
 }
 
+/** A name with a price, like an extra item or a fee. */
+export interface Line { name: string; amount: number }
+
 export interface Job {
   id: string
   client: string
@@ -63,7 +66,10 @@ export interface Job {
   prepMinutes: number
   /** Sales tax added on top of the price, in hundredths of a percent: 6% is 600. */
   taxRate?: number
+  /** Everything before tax: the food and the lines in `fees`. */
   price: number
+  /** Extra items and fees. They are already inside the price. */
+  fees?: Line[]
   status: JobStatus
   reminders: Reminder[]
 }
@@ -72,6 +78,7 @@ export interface Job {
 export interface Package {
   id: string
   name: string
+  /** 0 while the admin has not set it. */
   price: number
   per: 'guest' | 'event'
   minGuests?: number
@@ -120,6 +127,13 @@ export interface Business {
   address?: string
   howToPay?: string
   terms?: string
+  /** Items a customer can add for more money. */
+  extras?: Line[]
+  /** The serving fee by number of guests. */
+  serving?: { from: number; to: number; fee: number }[]
+  deposit?: number
+  /** The rest is due this many days before the event. */
+  finalDays?: number
   /** Offered on every new job. Hundredths of a percent. */
   taxRate?: number
   /** Words the admin took off the "What for" list of expenses. */

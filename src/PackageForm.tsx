@@ -18,9 +18,9 @@ export function PackageForm({ pack, onClose, onSave, onDelete }: {
   const [error, setError] = useState('')
 
   const submit = () => {
-    const cents = parseMoney(price)
+    const cents = price.trim() ? parseMoney(price) : 0
     if (!name.trim()) return setError('Type the package name.')
-    if (!cents) return setError('Type the price, like 20 or 180.50')
+    if (cents === null) return setError('Type the price like 20 or 180.50')
     if (min.trim() && !/^\d+$/.test(min.trim())) return setError('The smallest number of guests must be a whole number.')
     onSave({
       id: pack?.id ?? newId(), name: name.trim(), price: cents, per: PER[per], minGuests: Number(min) || undefined,

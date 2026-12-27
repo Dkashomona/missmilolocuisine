@@ -5,6 +5,8 @@ import { BusinessForm } from '../BusinessForm'
 import { niceDay } from '../dates'
 import { dollars, percent } from '../money'
 import { askDropJob, jobMoney } from '../reports'
+import { FeesForm } from '../FeesForm'
+import { MENU_PACKAGES, withMenu } from '../menu'
 import { itemsOf, packageLine } from '../messages'
 import { Calendar } from './Calendar'
 import { SideMoney } from './SideMoney'
@@ -16,6 +18,7 @@ export function Catering(ctx: Ctx) {
   const { rows, today, admin, save, drop, dropJob, openJob, goJob } = ctx
   const [pack, setPack] = useState<Package | 'new'>()
   const [details, setDetails] = useState(false)
+  const [fees, setFees] = useState(false)
   const business = rows.business.find((b) => b.id === 'main')
   const close = () => setPack(undefined)
   const coming = rows.jobs.filter((j) => j.date >= today && j.status !== 'Cancelled' && j.status !== 'Done').sort((a, b) => a.date.localeCompare(b.date))
@@ -50,8 +53,16 @@ export function Catering(ctx: Ctx) {
           </View>
         ))}
         {!rows.packages.length && <T tone="muted">{admin ? 'Write your menus here with a price. Then pick one when you make a job.' : 'The admin has not written any packages yet.'}</T>}
+        {admin && !business?.extras && (
+          <View style={{ gap: 6 }}>
+            <Btn main onPress={() => { MENU_PACKAGES.forEach((p) => save('packages', p, true)); save('business', withMenu(business)) }}>Add our printed menu</Btn>
+            <T small tone="muted">Adds Package 1, 2 and 3, the extra items, the fees and your policies. You can change everything after.</T>
+          </View>
+        )}
         {admin && <Btn onPress={() => setPack('new')}>New package</Btn>}
       </Fold>
+      {admin && <Btn onPress={() => setFees(true)}>Extra items, fees and deposit</Btn>}
+      {fees && <FeesForm business={business} onClose={() => setFees(false)} onSave={(b) => { save('business', b); setFees(false) }} />}
       {admin && <Btn onPress={() => setDetails(true)}>{`Business details and tax${business?.taxRate ? `, ${percent(business.taxRate)}` : ''}`}</Btn>}
       {details && <BusinessForm business={business} onClose={() => setDetails(false)} onSave={(b) => { save('business', b); setDetails(false) }} />}
       {pack && (

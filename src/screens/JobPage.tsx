@@ -34,11 +34,13 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
     setText('')
     setEditing('')
   }
+  const business = rows.business.find((b) => b.id === 'main')
   const facts: [string, string | undefined][] = [
     ['When', niceDay(job.date, today) + (job.time ? `, ${niceTime(job.time)}` : '')],
     ['Guests', String(job.guests)],
     ['Prep time', niceMinutes(job.prepMinutes)],
     ['Start prep', start && `${niceDay(start.day, today)}, ${niceTime(start.time)}`],
+    ['Last payment due', m.owed > 0 && business?.finalDays ? niceDay(addDays(job.date, -business.finalDays), today) : undefined],
     ['Place', job.place],
     ['Phone', job.phone],
     ['Email', job.email],
@@ -84,6 +86,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
         <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
       </Fold>
       <Fold title="What they asked for" note={job.packageName}>{job.includes ? itemsOf(job.includes).map((x, i) => <T key={i}>• {x}</T>) : <T tone="muted">Nothing written yet.</T>}</Fold>
+      {!!job.fees?.length && <Fold title="Extra items and fees"><Facts rows={job.fees.map((l) => ({ name: l.name, value: l.amount ? dollars(l.amount) : 'Included' }))} /></Fold>}
       {job.requests && <Fold title="Other wishes"><T>{job.requests}</T></Fold>}
       <Fold title="Job reminders">
         {[...job.reminders].sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => (

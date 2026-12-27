@@ -1,6 +1,7 @@
 import { PDFDocument, rgb, StandardFonts, type PDFPage } from 'pdf-lib'
-import { longDay, niceTime } from './dates'
+import { addDays, longDay, niceTime } from './dates'
 import { LOGO_JPG } from './logo-data'
+import { sumLines } from './menu'
 import { itemsOf, packagePrice, type DocKind } from './messages'
 import { dollars, percent } from './money'
 import { jobMoney, newestFirst } from './reports'
@@ -144,15 +145,16 @@ export async function makePdf({ kind, job, entries, packages, business, today }:
   // What is sold
   const row = (cells: [string, number][], look: Look) => cells.forEach(([text, x]) => put(text, x, y, { ...look, right: true }))
   const pack = packages.find((p) => p.id === job.packageId)
+  const food = job.price - sumLines(job.fees)
   // The price of one guest is only shown when it really gives the agreed price.
-  const each = pack?.per === 'guest' && job.guests > 0 && packagePrice(pack, job.guests) === job.price ? pack.price : undefined
+  const each = pack?.per === 'guest' && job.guests > 0 && packagePrice(pack, job.guests) === food ? pack.price : undefined
   need(60)
   box(EDGE, y + 14, RIGHT - EDGE, 24, RED)
   put('What we prepare', EDGE + 12, y - 2, { font: 'bold', color: CREAM })
   y -= 2
   row([...(each ? [['Guests', 400], ['Per guest', 475]] as [string, number][] : []), ['Price', RIGHT - 12]], { font: 'bold', color: CREAM })
   y -= 28
-  row([...(each ? [[String(job.guests), 400], [dollars(each), 475]] as [string, number][] : []), [job.price ? dollars(job.price) : '', RIGHT - 12]], { size: 11 })
+  row([...(each ? [[String(job.guests), 400], [dollars(each), 475]] as [string, number][] : []), [food ? dollars(food) : '', RIGHT - 12]], { size: 11 })
   for (const line of wrap(job.packageName || 'Catering', 280, { size: 12, font: 'bold' })) { put(line, EDGE + 12, y, { size: 12, font: 'bold' }); y -= 16 }
   y -= 4
   const items = itemsOf(job.includes)
@@ -169,6 +171,16 @@ export async function makePdf({ kind, job, entries, packages, business, today }:
       lines.forEach((line, k) => put(line, x + 14, y - k * 14))
     })
     y -= height
+  }
+  if (job.fees?.length) {
+    y -= 10
+    for (const l of job.fees) {
+      const lines = wrap(l.name, 380, { size: 11, font: 'bold' })
+      need(lines.length * 14 + 6)
+      put(l.amount ? dollars(l.amount) : 'Included', RIGHT - 12, y, { size: 11, right: true })
+      for (const line of lines) { put(line, EDGE + 12, y, { size: 11, font: 'bold' }); y -= 14 }
+      y -= 4
+    }
   }
   if (job.requests && kind !== 'Receipt') {
     y -= 8
@@ -215,7 +227,16 @@ export async function makePdf({ kind, job, entries, packages, business, today }:
   y -= 56
 
   // How to pay, and the notes
+  const deposit = Math.min(business?.deposit ?? 0, total) - sold
+  const dueDay = business?.finalDays ? addDays(job.date, -business.finalDays) : ''
+  const due = dueDay && (dueDay > today ? `by ${longDay(dueDay)}` : 'now')
+  // The deposit is only asked for while it is not paid.
+  const plan = job.price && owed > 0 ? [
+    deposit > 0 && `A deposit of ${dollars(business!.deposit!)} books your date. It is not refundable, and it counts toward your final payment.`,
+    due && `${deposit > 0 ? 'The rest' : dollars(owed)} is due ${due}.`,
+  ].filter(Boolean).join('\n') : ''
   const blocks: [string, string | undefined][] = [
+    ['Deposit and last payment', plan],
     ['How to pay', kind !== 'Receipt' || owed > 0 ? business?.howToPay : undefined],
     ['Good to know', kind === 'Receipt' ? undefined : business?.terms],
   ]
