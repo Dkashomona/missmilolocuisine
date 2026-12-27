@@ -29,7 +29,7 @@ export function AccountSheet({ backend, changePin, team, say, onClose }: {
               <Who person={p} />
               <View style={s.two}>
                 <Btn style={s.half} onPress={() => run(access.decline(p.email), 'Request removed')}>Say no</Btn>
-                <Btn gold style={s.half} onPress={() => run(access.set({ ...p, role: 'staff' }), `${p.name || p.email} can now open the app`)}>Let in</Btn>
+                <Btn main style={s.half} onPress={() => run(access.set({ ...p, role: 'staff' }), `${p.name || p.email} can now open the app`)}>Let in</Btn>
               </View>
             </View>
           ))}

@@ -5,7 +5,7 @@ import { niceDay } from '../dates'
 import { dollars } from '../money'
 import { storeSpending } from '../reports'
 import type { Store } from '../types'
-import { Btn, Card, Field, Fold, Head, Row, s, Sheet, T, Two } from '../ui'
+import { Actions, Btn, Card, Field, Flat, Fold, Head, Row, Sheet, T } from '../ui'
 
 export function Stores({ rows, today, admin, save, openList }: Ctx) {
   const [open, setOpen] = useState<Store | 'new'>()
@@ -14,7 +14,7 @@ export function Stores({ rows, today, admin, save, openList }: Ctx) {
     .sort((a, b) => Number(b.store.active) - Number(a.store.active) || b.spent - a.spent || a.store.name.localeCompare(b.store.name))
   return (
     <>
-      <Head><T h1>Stores</T>{admin && <Btn gold onPress={() => setOpen('new')}>Add store</Btn>}</Head>
+      <Head><T h1>Stores</T>{admin && <Btn main onPress={() => setOpen('new')}>Add store</Btn>}</Head>
       {list.length ? (
         <Fold title="Your stores" note={String(list.length)}>
           {list.map(({ store, spent, visits, last }, i) => (
@@ -51,14 +51,10 @@ function StoreForm({ stores, store, onClose, onSave }: {
     onSave(build(store?.active ?? true))
   }
   return (
-    <Sheet title={store ? 'Change store' : 'Add store'} onClose={onClose}>
+    <Sheet title={store ? 'Change store' : 'Add store'} onClose={onClose} foot={<Actions error={error} onCancel={onClose} onSave={submit} />}>
       <Field id="new-store" label="Store name" autoFocus={!store} value={name} onChangeText={setName} onSubmitEditing={submit} />
       <Field id="store-place" label="Address or area" value={place} onChangeText={setPlace} onSubmitEditing={submit} />
-      {error !== '' && <T tone="danger" role="alert">{error}</T>}
-      <Two>
-        {store && <Btn style={s.half} onPress={() => onSave({ ...store, active: !store.active })}>{store.active ? 'Hide' : 'Show again'}</Btn>}
-        <Btn gold style={s.half} onPress={submit}>Save</Btn>
-      </Two>
+      {store && <Flat onPress={() => onSave({ ...store, active: !store.active })}>{store.active ? 'Hide this store' : 'Show again'}</Flat>}
       {store?.active && <T small tone="muted">Hiding keeps past purchases and takes the store out of the expense form.</T>}
     </Sheet>
   )

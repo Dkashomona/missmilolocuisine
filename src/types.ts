@@ -6,8 +6,8 @@ export const SALE_METHODS = ['DoorDash', 'Square', 'Cash', 'Cash App', 'Venmo'] 
 export const EXPENSE_METHODS = ['Card', 'Cash', 'Cash App', 'Venmo'] as const
 export type Method = (typeof SALE_METHODS)[number] | (typeof EXPENSE_METHODS)[number]
 
+/** The words the list starts with. Every new one that is typed joins them. */
 export const CATEGORIES = ['Food', 'Supplies', 'Gas', 'Staff', 'Fees and permits', 'Repairs', 'Other'] as const
-export type Category = (typeof CATEGORIES)[number]
 
 export const JOB_STATUSES = ['Asking', 'Booked', 'Done', 'Cancelled'] as const
 export type JobStatus = (typeof JOB_STATUSES)[number]
@@ -22,7 +22,8 @@ export interface Entry {
   /** Set when side is "catering". */
   jobId?: string
   storeId?: string
-  category?: Category
+  /** What an expense was for, in the words of the team. */
+  category?: string
   note?: string
   /** Path of the receipt picture in Firebase Storage. */
   photo?: string
@@ -85,6 +86,7 @@ export type Place = keyof typeof PLACES
 /** What the admin really counted on one day. */
 export type Check = { id: string; date: string; createdAt: number } & Record<Place, number>
 
+/** The words the list starts with. Every reason that is typed joins them. */
 export const OUT_REASONS = ['App fees', 'Taken for home', 'Loan or debt', 'Tax', 'Lost or stolen', 'Other'] as const
 export const IN_REASONS = ['Own money put in', 'Loan received', 'Other'] as const
 
@@ -94,10 +96,14 @@ export interface Move {
   dir: 'out' | 'in'
   date: string
   amount: number
-  reason: (typeof OUT_REASONS)[number] | (typeof IN_REASONS)[number]
+  /** The admin's own words, or one of the first ones above. */
+  reason: string
   note?: string
   createdAt: number
 }
+
+/** Reasons the admin took off the list. There is only one, with the id "main". Past money keeps its words. */
+export interface Reasons { id: string; hidden: string[] }
 
 /** A day we cannot cater. The id is the date, so a day is never listed twice. */
 export interface DayOff {
@@ -115,6 +121,8 @@ export interface Business {
   terms?: string
   /** Offered on every new job. Hundredths of a percent. */
   taxRate?: number
+  /** Words the admin took off the "What for" list of expenses. */
+  hiddenWhat?: string[]
 }
 
 export interface Collections {
@@ -123,6 +131,7 @@ export interface Collections {
   packages: Package
   checks: Check
   moves: Move
+  reasons: Reasons
   entries: Entry
   stores: Store
   jobs: Job

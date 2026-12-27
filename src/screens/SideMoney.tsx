@@ -32,8 +32,8 @@ export function SideMoney({ side, ctx }: { side: Side; ctx: Ctx }) {
           { name: 'Spent', value: dollars(t.spent), onPress: show('expenses', 'expense') },
         ]} />
         <Two>
-          <Btn gold style={s.half} onPress={() => ctx.openEntry({ kind: 'sale', side })}>{words.add}</Btn>
-          <Btn gold style={s.half} onPress={() => ctx.openEntry({ kind: 'expense', side })}>Add expense</Btn>
+          <Btn main style={s.half} onPress={() => ctx.openEntry({ kind: 'sale', side })}>{words.add}</Btn>
+          <Btn main style={s.half} onPress={() => ctx.openEntry({ kind: 'expense', side })}>Add expense</Btn>
         </Two>
       </Card>
       <Fold title={words.list} note={String(entries.length)} closed={side === 'catering'}>

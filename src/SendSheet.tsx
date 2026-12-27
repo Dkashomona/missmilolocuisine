@@ -7,7 +7,7 @@ import { makePdf, pdfName, type Shape } from './pdf'
 import { PdfPreview } from './PdfPreview'
 import { canShare, openFile, saveFile, shareFile, sharesEverywhere } from './platform/share-file'
 import type { Job } from './types'
-import { Btn, Field, LinkBtn, s, Sheet, T, Two } from './ui'
+import { Btn, Field, LinkBtn, s, Sheet, T, Two, Working } from './ui'
 
 const PHONE_APP = Platform.OS !== 'web'
 
@@ -53,11 +53,11 @@ export function SendSheet({ kind, job, ctx, onClose }: { kind: DocKind; job: Job
   }
   return (
     <Sheet title={`Send the ${kind.toLowerCase()}`} onClose={onClose}>
-      {made ? <PdfPreview page={made.pages[0]} label="Picture of the PDF, tap to open it" onPress={open} /> : <T tone="muted">Making the PDF…</T>}
+      {made ? <PdfPreview page={made.pages[0]} label="Picture of the PDF, tap to open it" onPress={open} /> : <Working>Making the PDF…</Working>}
       {made && made.pages.length > 1 && <T small tone="muted">Page 1 of {made.pages.length}. Open the PDF to see every page.</T>}
       {share && (
         <>
-          <Btn gold onPress={() => pdf && run(() => shareFile(pdf, name, text), 'The PDF could not be shared on this device.')}>Send the PDF</Btn>
+          <Btn main onPress={() => pdf && run(() => shareFile(pdf, name, text), 'The PDF could not be shared on this device.')}>Send the PDF</Btn>
           <T small tone="muted">Pick WhatsApp, email or another app, then pick the customer. The PDF is attached.{drag ? ' If the app you want is not there, use the buttons below.' : ' The buttons below send only the message.'}</T>
         </>
       )}
@@ -73,8 +73,8 @@ export function SendSheet({ kind, job, ctx, onClose }: { kind: DocKind; job: Job
       </Two>
       {error !== '' && <T tone="danger" role="alert">{error}</T>}
       <Two>
-        <Btn gold={!share} style={s.half} disabled={!pdf} onPress={() => message(whatsappLink(phone, text), 'WhatsApp')}>WhatsApp</Btn>
-        <Btn gold={!share} style={s.half} disabled={!pdf} onPress={() => message(emailLink(email, `${kind} from Miss Milolo Cuisine`, text), 'Email')}>Email</Btn>
+        <Btn main={!share} style={s.half} disabled={!pdf} onPress={() => message(whatsappLink(phone, text), 'WhatsApp')}>WhatsApp</Btn>
+        <Btn main={!share} style={s.half} disabled={!pdf} onPress={() => message(emailLink(email, `${kind} from Miss Milolo Cuisine`, text), 'Email')}>Email</Btn>
       </Two>
       {drag && (
         <T small tone={saved ? 'warn' : 'muted'} role="status">

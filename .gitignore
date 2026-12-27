@@ -9,3 +9,4 @@ dist-preview
 expo-env.d.ts
 ios
 android
+public/ocr

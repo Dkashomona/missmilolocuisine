@@ -126,7 +126,7 @@ function Keypad({ title, note, onDone, children }: {
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }} accessible accessibilityLabel={`${pin.length} of ${LENGTH} digits typed`}>
         {Array.from({ length: LENGTH }, (_, i) => (
-          <View key={i} style={{ flex: 1, height: 48, borderRadius: 12, backgroundColor: '#08080b', borderWidth: 2, borderColor: i === pin.length ? color.gold : '#ffffff1f', alignItems: 'center', justifyContent: 'center' }}>
+          <View key={i} style={{ flex: 1, height: 48, borderRadius: 12, backgroundColor: '#08080b', borderWidth: 2, borderColor: i === pin.length ? color.main : '#ffffff1f', alignItems: 'center', justifyContent: 'center' }}>
             {i < pin.length && <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color.text }} />}
           </View>
         ))}
@@ -139,7 +139,7 @@ function Keypad({ title, note, onDone, children }: {
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Btn big style={{ flex: 1 }} label="Delete last digit" onPress={back}>⌫</Btn>
         <Btn big style={{ flex: 1 }} onPress={() => add('0')}>0</Btn>
-        <Btn big gold style={{ flex: 1 }} disabled={pin.length < LENGTH} onPress={done}>OK</Btn>
+        <Btn big main style={{ flex: 1 }} disabled={pin.length < LENGTH} onPress={done}>OK</Btn>
       </View>
       {children}
     </Glass>

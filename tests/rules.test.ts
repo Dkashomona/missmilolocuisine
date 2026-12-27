@@ -115,7 +115,8 @@ describe('who can see and change the numbers', () => {
     await assertSucceeds(getDocs(collection(boss, 'checks')))
     await assertFails(setDoc(doc(boss, 'checks/d'), { ...check, bank: 1.5 }))
     await assertFails(setDoc(doc(boss, 'moves/n'), { ...move, amount: -1 }))
-    for (const name of ['checks/c', 'moves/m']) {
+    await assertSucceeds(setDoc(doc(boss, 'reasons/main'), { id: 'main', hidden: ['Tax'] }))
+    for (const name of ['checks/c', 'moves/m', 'reasons/main']) {
       await assertFails(getDoc(doc(as('cook@x.com').firestore(), name)))
       await assertFails(deleteDoc(doc(as('cook@x.com').firestore(), name)))
     }

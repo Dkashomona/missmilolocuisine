@@ -59,6 +59,9 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     // Bank balances and money taken out are for the admin only.
+    match /reasons/{id} {
+      allow read, write: if isAdmin();
+    }
     match /checks/{id} {
       allow read, delete: if isAdmin();
       allow create, update: if isAdmin()

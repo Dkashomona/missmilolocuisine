@@ -8,7 +8,7 @@ import { itemsOf, type DocKind } from '../messages'
 import { jobMoney } from '../reports'
 import type { Entry, Job } from '../types'
 import { DateInput } from '../DateInput'
-import { Btn, Card, Check, Facts, Field, Fold, Head, Pill, s, T, Two } from '../ui'
+import { Btn, Card, Check, Facts, Field, Flat, Fold, Head, Pill, Sure, s, T, Two } from '../ui'
 import { SendSheet } from '../SendSheet'
 import { EntryList } from './EntryList'
 
@@ -18,6 +18,9 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
   const entries = rows.entries.filter((e) => e.jobId === job.id)
   const show = (title: string, kind: Entry['kind']) => () => ctx.openList({ title, pick: (e) => e.jobId === job.id && e.kind === kind })
   const start = job.time && job.prepMinutes ? prepStart(job.date, job.time, job.prepMinutes) : undefined
+  const [sure, setSure] = useState(false)
+  // What stays when the customer has paid everything.
+  const final = job.price - m.spent
   const [send, setSend] = useState<DocKind>()
   const [text, setText] = useState('')
   const [day, setDay] = useState(addDays(job.date, -1))
@@ -41,8 +44,12 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
     <>
       <Head>
         <Btn onPress={onBack}>All jobs</Btn>
-        <Btn onPress={() => openJob(job)}>Change</Btn>
+        <View style={s.line}>
+          <Flat icon="edit" onPress={() => openJob(job)}>Edit</Flat>
+          {!entries.length && <Flat icon="trash" danger onPress={() => setSure(true)}>Delete</Flat>}
+        </View>
       </Head>
+      {sure && <Card><Sure onNo={() => setSure(false)} onYes={() => { ctx.drop('jobs', job); onBack() }} /></Card>}
       <View style={{ gap: 6 }}><T h1>{job.client}</T><Pill>{job.status}</Pill></View>
       <Card title="Money">
         <Facts rows={[
@@ -52,11 +59,11 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
           { name: m.taxDue ? 'Price before tax' : 'Agreed price', value: job.price ? dollars(job.price) : 'Not set' },
           ...(m.taxDue ? [{ name: `Sales tax, ${percent(job.taxRate!)}`, value: dollars(m.taxDue) }, { name: 'Price with tax', value: dollars(m.total) }] : []),
           ...(m.tax ? [{ name: 'Tax received, not in the gain', value: dollars(m.tax) }] : []),
-          ...(m.owed > 0 ? [{ name: 'Still to receive', value: dollars(m.owed), tone: 'warn' as const }] : []),
+          ...(m.owed > 0 ? [{ name: 'Still to receive', value: dollars(m.owed), tone: 'warn' as const }, { name: final < 0 ? 'Loss when fully paid' : 'Gain when fully paid', value: dollars(Math.abs(final)), tone: final < 0 ? 'danger' as const : 'good' as const }] : []),
         ]} />
         <Two>
-          <Btn gold style={s.half} onPress={() => openEntry({ kind: 'sale', side: 'catering', jobId: job.id })}>Add payment</Btn>
-          <Btn gold style={s.half} onPress={() => openEntry({ kind: 'expense', side: 'catering', jobId: job.id })}>Add expense</Btn>
+          <Btn main style={s.half} onPress={() => openEntry({ kind: 'sale', side: 'catering', jobId: job.id })}>Add payment</Btn>
+          <Btn main style={s.half} onPress={() => openEntry({ kind: 'expense', side: 'catering', jobId: job.id })}>Add expense</Btn>
         </Two>
         {entries.length > 0 && <View><EntryList entries={entries} {...ctx} /></View>}
       </Card>
@@ -66,7 +73,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
           <Btn style={{ flexGrow: 1 }} disabled={!job.price} onPress={() => setSend('Invoice')}>Invoice</Btn>
           <Btn style={{ flexGrow: 1 }} disabled={!m.sold} onPress={() => setSend('Receipt')}>Receipt</Btn>
         </View>
-        {!job.price && <T small tone="muted">Set the price first, with "Change".</T>}
+        {!job.price && <T small tone="muted">Set the price first, with "Edit".</T>}
         {!m.sold && <T small tone="muted">The receipt opens after the first payment.</T>}
       </Card>
       <Fold title="Event">
@@ -77,7 +84,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
       <Fold title="Job reminders">
         {[...job.reminders].sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => (
           <Check key={r.id} first={!i} checked={r.done} title={r.text} detail={niceDay(r.date, today)}
-            onChange={() => save('jobs', { ...job, reminders: job.reminders.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)) })} />
+            onChange={() => save('jobs', { ...job, reminders: job.reminders.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)) }, true)} />
         ))}
         <Field id="reminder" label="New reminder" value={text} onChangeText={setText} onSubmitEditing={addReminder} />
         <View style={s.two}>

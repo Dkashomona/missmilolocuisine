@@ -7,6 +7,8 @@ import { toDay } from './dates'
 import { withTax } from './reports'
 import { EntryForm, type EntryDraft } from './EntryForm'
 import { ListSheet, type ListOf } from './ListSheet'
+import { SearchSheet } from './SearchSheet'
+import { openNewest, watchVersion } from './platform/new-version'
 import { JobForm } from './JobForm'
 import { Catering } from './screens/Catering'
 import { Home } from './screens/Home'
@@ -15,19 +17,28 @@ import { Reports } from './screens/Reports'
 import { Stores } from './screens/Stores'
 import { Truck } from './screens/Truck'
 import type { CollectionName, Collections, Entry, Job } from './types'
-import { Aurora, color, Glass, Logo, T } from './ui'
+import { Aurora, color, Glass, Hourglass, IconBtn, Logo, Notice, T, Working } from './ui'
 
 const TABS = ['Home', 'Catering', 'Truck', 'Stores', 'Reports'] as const
 type Tab = (typeof TABS)[number]
+/** What the hourglass says while something is saved. */
+const SAVING: Record<Exclude<CollectionName, 'entries'>, string> = {
+  stores: 'Saving the store…', jobs: 'Saving the job…', packages: 'Saving the package…', business: 'Saving your details…',
+  checks: 'Saving your money count…', moves: 'Saving where the money went…', reasons: 'Saving your list…', daysOff: 'Saving the day…',
+}
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job; date?: string } | { kind: 'account' }
 
 export interface Ctx {
   rows: Rows
   today: string
   admin: boolean
-  save: <K extends CollectionName>(name: K, row: Collections[K]) => void
+  /** `quiet` is for a small tick that needs no hourglass. */
+  save: <K extends CollectionName>(name: K, row: Collections[K], quiet?: boolean) => void
   /** Deletes, with a way back. */
   drop: <K extends CollectionName>(name: K, row: Collections[K]) => void
+  /** The same for a sale or expense, and its receipt photo. */
+  dropEntry: (entry: Entry) => void
   openEntry: (draft: EntryDraft) => void
   /** Shows the sales and expenses behind a number. */
   openList: (list: ListOf) => void
@@ -62,7 +73,10 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   const [sheet, setSheet] = useState<SheetState>()
   const [bank, setBank] = useState(false)
   const [list, setList] = useState<ListOf>()
-  const [toast, setToast] = useState<{ text: string; undo?: () => void }>()
+  const [search, setSearch] = useState<string>()
+  const [newer, setNewer] = useState(false)
+  const [toast, setToast] = useState<{ text: string; undo?: () => void; busy?: boolean }>()
+  const turn = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const main = useRef<ScrollViewInstance>(null)
   const safe = useSafeAreaInsets()
@@ -72,7 +86,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       backend.watch(name, (list) => setRows((r) => ({ ...r, [name]: list })), () => setBroken(true)),
     )
     // The app still opens when one of these cannot be read.
-    const more: CollectionName[] = backend.role === 'admin' ? ['packages', 'daysOff', 'business', 'checks', 'moves'] : ['packages', 'daysOff', 'business']
+    const more: CollectionName[] = backend.role === 'admin' ? ['packages', 'daysOff', 'business', 'checks', 'moves', 'reasons'] : ['packages', 'daysOff', 'business']
     for (const name of more) {
       stops.push(backend.watch(name, (list) => setRows((r) => ({ ...r, [name]: list })), () => setRows((r) => ({ ...r, [name]: [] }))))
     }
@@ -81,34 +95,53 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   useEffect(() => backend.team?.watch(setTeam, () => setTeam(undefined)), [backend])
   useEffect(() => { main.current?.scrollTo({ y: 0, animated: false }) }, [tab, jobId])
 
-  const say = useCallback((text: string, undo?: () => void, after?: () => void) => {
+  useEffect(() => watchVersion(() => setNewer(true)), [])
+
+  const say = useCallback((text: string, undo?: () => void) => {
+    turn.current++
     clearTimeout(timer.current)
     setToast({ text, undo })
-    // A new message must not cancel the clean-up that belongs to an earlier one.
-    if (after) setTimeout(after, 8000)
     timer.current = setTimeout(() => setToast(undefined), undo ? 7500 : 3500)
   }, [])
 
-  // Saving is not awaited: with no signal, Firebase keeps the change and sends it later.
-  const save: Ctx['save'] = (name, row) => {
-    backend.put(name, 'tax' in row ? { ...row, tax: undefined } : row).catch(() => say('That change was not saved. You may not have permission.'))
+  /** Shows the hourglass until the work is done. With no signal it lets go, because Firebase keeps the change and sends it later. */
+  const work = (doing: string, job: Promise<void>, done: string, failed: string, undo?: () => void) => {
+    clearTimeout(timer.current)
+    const mine = ++turn.current
+    setToast({ text: doing, busy: true })
+    const end = (text: string) => { if (mine === turn.current) say(text, undo) }
+    // The words stay long enough to be read.
+    const finished = Promise.all([job, wait(600)]).then(() => end(done))
+    finished.catch(() => say(failed))
+    wait(4000).then(() => end(`${done} on this device. It goes online when the signal is back.`))
+  }
+  const save: Ctx['save'] = (name, row, quiet) => {
+    const job = backend.put(name, 'tax' in row ? { ...row, tax: undefined } : row)
+    const failed = 'That change was not saved. You may not have permission.'
+    if (quiet) job.catch(() => say(failed))
+    else work('kind' in row ? `Saving your ${row.kind === 'expense' ? 'expense' : row.side === 'catering' ? 'payment' : 'sale'}…` : SAVING[name as keyof typeof SAVING], job, 'Saved', failed)
   }
 
   const taxed = useMemo(() => withTax(rows.entries ?? [], rows.jobs ?? []), [rows.entries, rows.jobs])
 
   if (broken) return <Glass><T role="alert">Your numbers could not be loaded. Close the app and open it again.</T></Glass>
-  if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><T tone="muted">Loading your numbers…</T></Glass>
+  if (!rows.entries || !rows.stores || !rows.jobs) return <Glass><Working>Loading your numbers…</Working></Glass>
 
-  const ready: Rows = { packages: [], daysOff: [], business: [], checks: [], moves: [], entries: taxed, stores: rows.stores, jobs: rows.jobs }
-  for (const name of ['packages', 'daysOff', 'business', 'checks', 'moves'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
+  const ready: Rows = { packages: [], daysOff: [], business: [], checks: [], moves: [], reasons: [], entries: taxed, stores: rows.stores, jobs: rows.jobs }
+  for (const name of ['packages', 'daysOff', 'business', 'checks', 'moves', 'reasons'] as const) Object.assign(ready, rows[name] && { [name]: rows[name] })
+  const putBack: Ctx['save'] = (name, row) =>
+    work('Putting it back…', backend.put(name, 'tax' in row ? { ...row, tax: undefined } : row), 'Put back', 'That could not be put back. Try again.')
   const ctx: Ctx = {
     rows: ready,
     today,
     admin: backend.role === 'admin',
     save,
-    drop: (name, row) => {
-      backend.remove(name, row.id).catch(() => say('That was not deleted. Try again.'))
-      say('Deleted', () => { save(name, row); say('Put back') })
+    drop: (name, row) => work('Deleting…', backend.remove(name, row.id), 'Deleted', 'That was not deleted. Try again.', () => putBack(name, row)),
+    dropEntry: (entry) => {
+      let undone = false
+      work('Deleting…', backend.remove('entries', entry.id), 'Deleted', 'That was not deleted. Try again.', () => { undone = true; putBack('entries', entry) })
+      // The photo waits until the way back has closed.
+      if (entry.photo) wait(14_000).then(() => { if (!undone) backend.removePhoto(entry.photo!).catch(() => {}) })
     },
     openEntry: (draft) => setSheet({ kind: 'entry', draft }),
     openList: setList,
@@ -117,14 +150,6 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     goJob: (id) => { setTab('Catering'); setJobId(id) },
   }
 
-  const removeEntry = (entry: Entry) => {
-    let undone = false
-    backend.remove('entries', entry.id).catch(() => say('That was not deleted. Try again.'))
-    setSheet(undefined)
-    say('Deleted', () => { undone = true; save('entries', entry); say('Put back') }, () => {
-      if (!undone && entry.photo) backend.removePhoto(entry.photo).catch(() => {})
-    })
-  }
   const removeJob = (job: Job) => {
     ctx.drop('jobs', job)
     setSheet(undefined)
@@ -132,21 +157,50 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   }
   const asking = team?.asking.length ?? 0
   const job = ready.jobs.find((j) => j.id === jobId)
+  const covered = !!sheet || !!list || search !== undefined
+  const notice = toast && (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'box-none', alignItems: 'center', justifyContent: toast.busy ? 'center' : 'flex-end', paddingHorizontal: 16, paddingBottom: 72 + safe.bottom }}>
+      {toast.busy ? (
+        <View role="status" aria-live="polite" style={{ alignItems: 'center', gap: 14, paddingVertical: 22, paddingHorizontal: 28, borderRadius: 18, borderWidth: 1, borderColor: color.border, backgroundColor: '#132b37f7', boxShadow: '0 18px 50px #000000a6', pointerEvents: 'none' }}>
+          <Hourglass size={52} />
+          <T bold center>{toast.text}</T>
+        </View>
+      ) : (
+        <View role="status" aria-live="polite" style={{ width: '100%', maxWidth: 480, minHeight: 52, borderRadius: 12, backgroundColor: color.text, paddingLeft: 16, paddingRight: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <T style={{ color: color.onMain, flex: 1, paddingVertical: 8 }}>{toast.text}</T>
+          {toast.undo && (
+            <Pressable accessibilityRole="button" onPress={toast.undo} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+              <T bold style={{ color: color.onMain, textDecorationLine: 'underline' }}>Undo</T>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </View>
+  )
 
   return (
+    <Notice.Provider value={notice}>
     <Aurora dim>
       <View style={{ backgroundColor: color.card, borderBottomWidth: 1, borderBottomColor: color.border, paddingTop: 8 + safe.top, paddingBottom: 8, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Logo />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <IconBtn icon="search" label="Search" onPress={() => setSearch('')} />
         <Pressable accessibilityRole="button" accessibilityLabel={asking ? `Account, ${asking} waiting to join` : 'Account'} onPress={() => setSheet({ kind: 'account' })}
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: color.onGold, fontWeight: '800', fontSize: 17 }}>{backend.name.charAt(0).toUpperCase()}</Text>
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.main, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: color.onMain, fontWeight: '800', fontSize: 17 }}>{backend.name.charAt(0).toUpperCase()}</Text>
           {asking > 0 && (
             <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#c62828', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{asking}</Text>
             </View>
           )}
         </Pressable>
+        </View>
       </View>
+      {newer && (
+        <Pressable accessibilityRole="button" onPress={openNewest} style={{ minHeight: 44, backgroundColor: color.main, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+          <T bold center style={{ color: color.onMain }}>A new version is ready. Tap here to open it.</T>
+        </Pressable>
+      )}
       <ScrollView ref={main} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, paddingBottom: 32, gap: 12 }}>
           {backend.sample && (
@@ -165,35 +219,26 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
         <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row' }}>
           {TABS.map((t) => (
             <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined); setBank(false) }}
-              style={{ flex: 1, minHeight: 54, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: t === tab ? color.gold : 'transparent' }}>
-              <T small bold numberOfLines={1} tone={t === tab ? 'gold' : 'muted'}>{t}</T>
+              style={{ flex: 1, minHeight: 54, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: t === tab ? color.main : 'transparent' }}>
+              <T small bold numberOfLines={1} tone={t === tab ? 'main' : 'muted'}>{t}</T>
             </Pressable>
           ))}
         </View>
       </View>
       {/* It steps aside for the entry form, and is there again after. */}
+      {search !== undefined && !sheet && !list && <SearchSheet ctx={ctx} text={search} onText={setSearch} onClose={() => setSearch(undefined)} />}
       {list && !sheet && <ListSheet ctx={ctx} list={list} onClose={() => setList(undefined)} />}
       {sheet?.kind === 'entry' && (
-        <EntryForm ctx={ctx} backend={backend} draft={sheet.draft} onClose={() => setSheet(undefined)} onDelete={removeEntry}
-          onSave={(entry) => { save('entries', entry); setSheet(undefined); say('Saved') }} />
+        <EntryForm ctx={ctx} backend={backend} draft={sheet.draft} onClose={() => setSheet(undefined)} onDelete={(entry) => { ctx.dropEntry(entry); setSheet(undefined) }}
+          onSave={(entry) => { save('entries', entry); setSheet(undefined) }} />
       )}
       {sheet?.kind === 'account' && <AccountSheet backend={backend} changePin={() => { setSheet(undefined); changePin() }} team={team} say={say} onClose={() => setSheet(undefined)} />}
       {sheet?.kind === 'job' && (
         <JobForm ctx={ctx} job={sheet.job} date={sheet.date} onClose={() => setSheet(undefined)} onDelete={removeJob}
-          onSave={(j) => { save('jobs', j); setSheet(undefined); setTab('Catering'); setJobId(j.id); say('Saved') }} />
+          onSave={(j) => { save('jobs', j); setSheet(undefined); setTab('Catering'); setJobId(j.id) }} />
       )}
-      {toast && (
-        <View role="status" aria-live="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: 72 + safe.bottom, alignItems: 'center' }}>
-          <View style={{ width: '100%', maxWidth: 480, minHeight: 52, borderRadius: 12, backgroundColor: color.text, paddingLeft: 16, paddingRight: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <T style={{ color: color.onGold, flex: 1 }}>{toast.text}</T>
-            {toast.undo && (
-              <Pressable accessibilityRole="button" onPress={toast.undo} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
-                <T bold style={{ color: color.onGold, textDecorationLine: 'underline' }}>Undo</T>
-              </Pressable>
-            )}
-          </View>
-        </View>
-      )}
+      {!covered && notice}
     </Aurora>
+    </Notice.Provider>
   )
 }

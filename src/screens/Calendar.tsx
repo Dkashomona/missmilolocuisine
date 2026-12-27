@@ -8,8 +8,8 @@ import { Btn, color, Field, Fold, Pill, Row, s, Sheet, T } from '../ui'
 
 const LOOK: Record<DayState, { backgroundColor: string; borderColor: string; ink: string }> = {
   Free: { backgroundColor: color.dark, borderColor: 'transparent', ink: color.text },
-  Asking: { backgroundColor: color.dark, borderColor: color.gold, ink: color.text },
-  Booked: { backgroundColor: color.gold, borderColor: color.gold, ink: color.onGold },
+  Asking: { backgroundColor: color.dark, borderColor: color.main, ink: color.text },
+  Booked: { backgroundColor: color.main, borderColor: color.main, ink: color.onMain },
   'Not available': { backgroundColor: '#ffffff14', borderColor: 'transparent', ink: color.muted },
 }
 const STATES = Object.keys(LOOK) as DayState[]
@@ -68,7 +68,7 @@ function DaySheet({ day, rows, admin, save, drop, openJob, goJob, onClose }: Ctx
           ))}
         </View>
       )}
-      <Btn gold onPress={() => { onClose(); openJob(undefined, day) }}>New job on this day</Btn>
+      <Btn main onPress={() => { onClose(); openJob(undefined, day) }}>New job on this day</Btn>
       {admin && (off ? (
         <Btn onPress={() => { drop('daysOff', off); onClose() }}>Make available again</Btn>
       ) : (

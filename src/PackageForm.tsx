@@ -3,7 +3,7 @@ import { newId } from './data/backend'
 import { fromItems, ItemsField, toItems } from './ItemsField'
 import { moneyInput, parseMoney } from './money'
 import type { Package } from './types'
-import { Btn, Chips, Field, s, Sheet, T, Two } from './ui'
+import { Actions, Chips, Field, Flat, Sheet, T } from './ui'
 
 const PER = { 'Per guest': 'guest', 'For the event': 'event' } as const
 
@@ -28,18 +28,14 @@ export function PackageForm({ pack, onClose, onSave, onDelete }: {
     })
   }
   return (
-    <Sheet title={pack ? 'Change package' : 'New package'} onClose={onClose}>
+    <Sheet title={pack ? 'Change package' : 'New package'} onClose={onClose}
+      foot={<Actions error={error} onCancel={onClose} onSave={submit} onDelete={pack && (() => onDelete(pack))} />}>
       <Field id="package-name" label="Package name" autoFocus={!pack} value={name} onChangeText={setName} />
       <Field id="package-price" label="Price, $" inputMode="decimal" value={price} onChangeText={setPrice} />
       <Chips label="The price is" options={Object.keys(PER) as (keyof typeof PER)[]} value={per} onPick={setPer} />
       <Field id="package-min" label="Smallest number of guests, if any" inputMode="numeric" value={min} onChangeText={setMin} />
       <ItemsField id="package-includes" label="What is included" value={includes} onChange={setIncludes} />
-      {error !== '' && <T tone="danger" role="alert">{error}</T>}
-      <Two>
-        {pack && <Btn danger style={s.half} onPress={() => onDelete(pack)}>Delete</Btn>}
-        {pack && <Btn style={s.half} onPress={() => onSave({ ...pack, active: !pack.active })}>{pack.active ? 'Hide' : 'Show again'}</Btn>}
-      </Two>
-      <Btn gold onPress={submit}>Save</Btn>
+      {pack && <Flat onPress={() => onSave({ ...pack, active: !pack.active })}>{pack.active ? 'Hide this package' : 'Show again'}</Flat>}
       {pack && <T small tone="muted">Jobs that already use this package keep their own price and menu.</T>}
     </Sheet>
   )

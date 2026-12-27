@@ -70,7 +70,7 @@ export function SignIn() {
       )}
       {error !== '' && <T tone="danger" role="alert">{error}</T>}
       {sent !== '' && <T role="status">{sent}</T>}
-      <Btn gold disabled={busy} onPress={submit}>{BUTTONS[mode]}</Btn>
+      <Btn main disabled={busy} onPress={submit}>{BUTTONS[mode]}</Btn>
       {mode === 'in' ? (
         <>
           <Btn onPress={() => go('new')}>Create an account</Btn>

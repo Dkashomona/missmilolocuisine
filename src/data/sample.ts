@@ -74,7 +74,7 @@ function sampleRows(): Rows {
   ]
   const business: Business[] = [{ id: 'main', phone: '(859) 555-0100', email: 'hello@example.com', address: 'Lexington, Kentucky', howToPay: 'Cash App: $sample\nVenmo: @sample\nCash or card on the day', taxRate: 600, terms: 'Sample note. Write your own, for example about the deposit.' }]
   const daysOff: DayOff[] = [{ id: day(6), note: 'Food truck at the market' }]
-  return { stores, jobs, entries, daysOff, business, packages, checks, moves }
+  return { stores, jobs, entries, daysOff, business, packages, checks, moves, reasons: [] }
 }
 
 function sampleTeam(): Team {

@@ -29,7 +29,7 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
   ))
   return (
     <>
-      <Head><T h1>Bank check</T><Btn gold onPress={() => setOpen({ check: undefined })}>Count money</Btn></Head>
+      <Head><T h1>Bank check</T><Btn main onPress={() => setOpen({ check: undefined })}>Count money</Btn></Head>
       {!c ? (
         <Card title="How much is in the bank?">
           <T tone="muted">Tap "Count money" and type what is in the bank and in cash today. The app then compares it with what Miss Milolo made, and shows if money is missing.</T>
@@ -74,7 +74,8 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
         <CheckForm check={open.check} today={today} onClose={close} onSave={(x) => { save('checks', x); close() }} onDelete={(x) => { drop('checks', x); close() }} />
       )}
       {open && 'move' in open && (
-        <MoveForm move={open.move} today={today} onClose={close} onSave={(x) => { save('moves', x); close() }} onDelete={(x) => { drop('moves', x); close() }} />
+        <MoveForm move={open.move} moves={rows.moves} hidden={rows.reasons[0]?.hidden ?? []} today={today} onClose={close}
+          onHide={(hidden) => save('reasons', { id: 'main', hidden }, true)} onSave={(list) => { list.forEach((x) => save('moves', x)); close() }} onDelete={(x) => { drop('moves', x); close() }} />
       )}
     </>
   )
@@ -82,7 +83,7 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
 
 const Sum = ({ name, value, bold, first, onPress }: { name: string; value: string; bold?: boolean; first?: boolean; onPress?: () => void }) => (
   <Open label={`${name}, ${value}`} onPress={onPress} style={[s.between, !first && s.above, { paddingTop: first ? 0 : 8 }]}>
-    <T bold={bold} style={{ flex: 1 }}>{name}{onPress && <T tone="gold"> ›</T>}</T><T num style={!bold && { fontWeight: '500' }}>{value}</T>
+    <T bold={bold} style={{ flex: 1 }}>{name}{onPress && <T tone="main"> ›</T>}</T><T num style={!bold && { fontWeight: '500' }}>{value}</T>
   </Open>
 )
 
@@ -109,7 +110,7 @@ function Result({ c, today, onMade, onCount }: { c: Comparison; today: string; o
   )
 }
 const Fact = ({ name, value, onPress }: { name: string; value: string; onPress?: () => void }) => (
-  <Open label={`${name}, ${value}`} onPress={onPress} style={[s.half, { justifyContent: 'space-between' }]}><T small tone="muted">{name}{onPress && <T small tone="gold"> ›</T>}</T><T num>{value}</T></Open>
+  <Open label={`${name}, ${value}`} onPress={onPress} style={[s.half, { justifyContent: 'space-between' }]}><T small tone="muted">{name}{onPress && <T small tone="main"> ›</T>}</T><T num>{value}</T></Open>
 )
 
 /** The records cannot say who took money, so these are only places to look. */

@@ -9,7 +9,7 @@ import { itemsOf, packageLine, packagePrice } from './messages'
 import { dollars, moneyInput, parseMoney, parsePercent } from './money'
 import { jobTax } from './reports'
 import { JOB_STATUSES, type Job } from './types'
-import { Btn, Check, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
+import { Actions, Check, Chips, Field, Labeled, s, Select, Sheet, T, Two } from './ui'
 
 export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
   ctx: Ctx; job?: Job; date?: string; onClose: () => void; onSave: (j: Job) => void; onDelete: (j: Job) => void
@@ -76,7 +76,8 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
   }
 
   return (
-    <Sheet title={job ? 'Change catering job' : 'New catering job'} onClose={onClose}>
+    <Sheet title={job ? 'Change catering job' : 'New catering job'} sub={job?.client} onClose={onClose}
+      foot={<Actions error={error} onCancel={onClose} onSave={submit} onDelete={job && !hasMoney ? () => onDelete(job) : undefined} />}>
       <Field id="client" label="Customer or event" value={f.client} onChangeText={set('client')} />
       <Two>
         <Labeled label="Event day" style={s.half}><DateInput id="date" label="Event day" value={f.date} onChange={set('date')} mark={taken} /></Labeled>
@@ -108,11 +109,6 @@ export function JobForm({ ctx, job, date, onClose, onSave, onDelete }: {
       <Field id="phone" label="Phone" inputMode="tel" value={f.phone} onChangeText={set('phone')} />
       <Field id="email" label="Email" inputMode="email" autoCapitalize="none" value={f.email} onChangeText={set('email')} />
       <Chips label="Status" options={JOB_STATUSES} value={status} onPick={setStatus} />
-      {error !== '' && <T tone="danger" role="alert">{error}</T>}
-      <Two>
-        {job && !hasMoney && <Btn danger style={s.half} onPress={() => onDelete(job)}>Delete</Btn>}
-        <Btn gold style={s.half} onPress={submit}>Save</Btn>
-      </Two>
       {hasMoney && <T small tone="muted">This job has money recorded, so it can be cancelled but not deleted.</T>}
     </Sheet>
   )

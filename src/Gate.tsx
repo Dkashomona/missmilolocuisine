@@ -5,7 +5,7 @@ import type { Access } from './data/firebase'
 import { sampleBackend } from './data/sample'
 import { messageFor, SignIn } from './SignIn'
 import { PinGate } from './Pin'
-import { Btn, Glass, LinkBtn, T } from './ui'
+import { Btn, Glass, LinkBtn, T, Working } from './ui'
 
 /** Chooses where data lives: Firebase once it is set up, sample numbers until then. */
 export function Gate() {
@@ -41,7 +41,7 @@ function FirebaseGate() {
   if (access?.at === 'ready') return <PinGate key={access.backend.email} backend={access.backend} />
   return (
     <Glass>
-      {!access && <T tone="muted">Opening…</T>}
+      {!access && <Working>Opening…</Working>}
       {access?.at === 'signed-out' && <SignIn />}
       {access?.at === 'verify' && <Verify email={access.email} recheck={() => recheck.current!()} />}
       {access?.at === 'ask' && <Ask email={access.email} asked={access.asked} />}
@@ -81,7 +81,7 @@ function Verify({ email, recheck }: { email: string; recheck: () => Promise<bool
       <T h1>Confirm your email</T>
       <T>Open the link we sent to {email}, then come back here. Check spam too.</T>
       {note !== '' && <T tone="muted" role="status">{note}</T>}
-      <Btn gold onPress={check}>I opened the link</Btn>
+      <Btn main onPress={check}>I opened the link</Btn>
       <Btn onPress={send}>Send the email again</Btn>
       <LinkBtn onPress={leave}>Use another account</LinkBtn>
     </>
@@ -106,7 +106,7 @@ function Ask({ email, asked }: { email: string; asked: boolean }) {
           : `${email} is not on the team yet. Ask the admin to let you in. If you are the admin, use the account that is on the team list.`}
       </T>
       {error !== '' && <T tone="danger" role="alert">{error}</T>}
-      {!asked && <Btn gold onPress={ask}>Ask to join</Btn>}
+      {!asked && <Btn main onPress={ask}>Ask to join</Btn>}
       <LinkBtn onPress={leave}>Use another account</LinkBtn>
     </>
   )

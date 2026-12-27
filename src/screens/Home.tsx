@@ -43,7 +43,7 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
             <T num id="gain" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: Math.min(big.length > 9 ? 28 : 34, width / 13), lineHeight: 44, fontWeight: '800' }}>{big}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 4, marginTop: 10 }}>
               <Part name="Sold" dot={color.good} value={dollars(all.sold)} onPress={() => show('Sold', (e) => e.kind === 'sale')} />
-              <Part name="Spent" dot={color.gold} value={dollars(all.spent)} onPress={() => show('Spent', (e) => e.kind === 'expense')} />
+              <Part name="Spent" dot={color.spent} value={dollars(all.spent)} onPress={() => show('Spent', (e) => e.kind === 'expense')} />
               {all.tax > 0 && <Part name="Tax" dot={color.muted} value={dollars(all.tax)} onPress={() => show('Sales with tax', (e) => !!e.tax)} />}
             </View>
           </View>
@@ -51,22 +51,22 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
         </View>
       </LinearGradient>
       <Two>
-        <Btn gold style={s.half} onPress={() => openEntry({ kind: 'sale' })}>Add sale</Btn>
-        <Btn gold style={s.half} onPress={() => openEntry({ kind: 'expense' })}>Add expense</Btn>
+        <Btn main style={s.half} onPress={() => openEntry({ kind: 'sale' })}>Add sale</Btn>
+        <Btn main style={s.half} onPress={() => openEntry({ kind: 'expense' })}>Add expense</Btn>
       </Two>
       {due.length > 0 && (
         <Fold title="Reminders" note={String(due.length)}>
           {due.map(({ job, reminder }, i) => (
             <Check key={reminder.id} first={!i} checked={false} title={reminder.text} late={reminder.date < today}
               detail={`${reminder.date < today ? 'Late, ' : ''}${niceDay(reminder.date, today)} · ${job.client}`}
-              onChange={() => save('jobs', { ...job, reminders: job.reminders.map((r) => (r.id === reminder.id ? { ...r, done: true } : r)) })} />
+              onChange={() => save('jobs', { ...job, reminders: job.reminders.map((r) => (r.id === reminder.id ? { ...r, done: true } : r)) }, true)} />
           ))}
         </Fold>
       )}
       <Two>
         {sides.map(([name, side, t]) => (
           <Open key={name} label={`${name}, show the list`} onPress={() => show(name, (e) => e.side === side)} style={[s.card, s.half]}>
-            <T h2>{name}<T tone="gold"> ›</T></T>
+            <T h2>{name}<T tone="main"> ›</T></T>
             <View>
               <T small tone="muted">{t.gain < 0 ? 'Loss' : 'Gain'}</T>
               <T num tone={t.gain < 0 ? 'danger' : 'good'}>{dollars(Math.abs(t.gain))}</T>
@@ -100,14 +100,14 @@ const Holding = ({ count, today, onPress }: { count?: MoneyCount; today: string;
       <Two>
         {([['In the bank', count?.bank], ['Cash', count?.cash]] as const).map(([name, n]) => (
           <View key={name} style={s.half}>
-            <T bold tone="gold">{name}</T>
+            <T bold style={{ color: color.gold }}>{name}</T>
             <T num style={{ fontSize: size, lineHeight: 36, fontWeight: '800', color: '#fff3cf', textShadowColor: '#f0c465cc', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } }}>
               {n === undefined ? '–' : dollars(n)}
             </T>
           </View>
         ))}
       </Two>
-      <T small tone="muted">{count ? `Counted ${lower(niceDay(count.date, today))}` : 'Type your bank and cash here'}<T small tone="gold"> ›</T></T>
+      <T small tone="muted">{count ? `Counted ${lower(niceDay(count.date, today))}` : 'Type your bank and cash here'}<T small tone="main"> ›</T></T>
     </Open>
   )
 }
@@ -118,7 +118,7 @@ const Part = ({ name, dot, value, onPress }: { name: string; dot: string; value:
   <Open label={`${name}, ${value}`} onPress={onPress}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: dot }} />
-      <T small tone="muted">{name}<T small tone="gold"> ›</T></T>
+      <T small tone="muted">{name}<T small tone="main"> ›</T></T>
     </View>
     <T num>{value}</T>
   </Open>
