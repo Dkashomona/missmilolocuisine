@@ -1,13 +1,14 @@
 import { useState } from 'react'
+import { View } from 'react-native'
 import type { Ctx } from '../App'
 import { newId } from '../data/backend'
 import { niceDay } from '../dates'
 import { dollars } from '../money'
 import { storeSpending } from '../reports'
 import type { Store } from '../types'
-import { Actions, Btn, Card, Field, Flat, Fold, Head, Row, Sheet, T } from '../ui'
+import { Actions, Btn, Card, Field, Flat, Fold, Head, LineTools, Row, s, Sheet, T } from '../ui'
 
-export function Stores({ rows, today, admin, save, openList }: Ctx) {
+export function Stores({ rows, today, admin, save, drop, openList }: Ctx) {
   const [open, setOpen] = useState<Store | 'new'>()
   const list = rows.stores
     .map((store) => ({ store, ...storeSpending(store.id, rows.entries) }))
@@ -18,12 +19,18 @@ export function Stores({ rows, today, admin, save, openList }: Ctx) {
       {list.length ? (
         <Fold title="Your stores" note={String(list.length)}>
           {list.map(({ store, spent, visits, last }, i) => (
-            <Row key={store.id} first={!i} faded={!store.active} title={store.name} onPress={() => openList({
+            <View key={store.id} style={i > 0 && s.above}>
+            <Row first faded={!store.active} title={store.name} onPress={() => openList({
                 title: store.name, pick: (e) => e.storeId === store.id && e.kind === 'expense', empty: 'No purchases yet.',
                 action: admin ? { name: 'Change store', run: () => setOpen(store) } : undefined,
               })}
               detail={[!store.active && 'Hidden', store.place, visits ? `${visits} ${visits === 1 ? 'purchase' : 'purchases'}, last ${niceDay(last, today)}` : 'No purchases yet'].filter(Boolean).join(' · ')}
               right={<T num>{dollars(spent)}</T>} />
+            {/* A store with purchases is only hidden, so the purchases keep their store name. */}
+            {admin && <LineTools what={store.name} onEdit={() => setOpen(store)}
+              ask={visits ? `Take ${store.name} off your list? Its ${visits === 1 ? 'purchase stays' : `${visits} purchases stay`} in your totals.` : `Delete ${store.name}?`}
+              onDelete={!visits ? () => drop('stores', store) : store.active ? () => save('stores', { ...store, active: false }) : undefined} />}
+            </View>
           ))}
         </Fold>
       ) : (

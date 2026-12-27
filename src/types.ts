@@ -84,7 +84,8 @@ export const PLACES = { bank: 'In the bank', cash: 'Cash in hand', cashApp: 'Cas
 export type Place = keyof typeof PLACES
 
 /** What the admin really counted on one day. */
-export type Check = { id: string; date: string; createdAt: number } & Record<Place, number>
+/** `fresh` means the admin cleared the difference here, so nothing before this count is compared any more. */
+export type Check = { id: string; date: string; createdAt: number; fresh?: boolean } & Record<Place, number>
 
 /** The words the list starts with. Every reason that is typed joins them. */
 export const OUT_REASONS = ['App fees', 'Taken for home', 'Loan or debt', 'Tax', 'Lost or stolen', 'Other'] as const

@@ -140,6 +140,14 @@ export function sampleBackend(): Backend {
       if (at >= 0) list.splice(at, 1)
       tell(name)
     },
+    async removeJob(job, money) {
+      for (const e of money) this.remove('entries', e.id)
+      this.remove('jobs', job.id)
+    },
+    async putJob(job, money) {
+      this.put('jobs', job)
+      for (const e of money) this.put('entries', e)
+    },
     async savePhoto(id, picture) {
       photos.set(id, picture)
       return id

@@ -153,6 +153,16 @@ function backendFor(user: User, role: Role): Backend {
     },
     put: (name, row) => setDoc(doc(db, name, row.id), row),
     remove: (name, id) => deleteDoc(doc(db, name, id)),
+    removeJob(job, money) {
+      const batch = writeBatch(db)
+      for (const e of money) batch.delete(doc(db, 'entries', e.id))
+      return batch.delete(doc(db, 'jobs', job.id)).commit()
+    },
+    putJob(job, money) {
+      const batch = writeBatch(db)
+      for (const e of money) batch.set(doc(db, 'entries', e.id), e)
+      return batch.set(doc(db, 'jobs', job.id), job).commit()
+    },
     async savePhoto(id, picture) {
       const path = `receipts/${id}.jpg`
       const blob = await (await fetch(picture)).blob()

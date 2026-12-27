@@ -8,7 +8,7 @@ import { itemsOf, type DocKind } from '../messages'
 import { askDropJob, jobMoney } from '../reports'
 import type { Entry, Job } from '../types'
 import { DateInput } from '../DateInput'
-import { Btn, Card, Check, Facts, Field, Flat, Fold, Head, Pill, Sure, s, T, Two } from '../ui'
+import { Btn, Card, Check, Facts, Field, Flat, Fold, Head, LineTools, Pill, Sure, s, T, Two } from '../ui'
 import { SendSheet } from '../SendSheet'
 import { EntryList } from './EntryList'
 
@@ -24,11 +24,15 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
   const [send, setSend] = useState<DocKind>()
   const [text, setText] = useState('')
   const [day, setDay] = useState(addDays(job.date, -1))
+  const [editing, setEditing] = useState('')
 
   const addReminder = () => {
     if (!text.trim() || !day) return
-    save('jobs', { ...job, reminders: [...job.reminders, { id: newId(), text: text.trim(), date: day, done: false }] })
+    const old = job.reminders.find((r) => r.id === editing)
+    const next = { id: old?.id ?? newId(), text: text.trim(), date: day, done: old?.done ?? false }
+    save('jobs', { ...job, reminders: old ? job.reminders.map((r) => (r === old ? next : r)) : [...job.reminders, next] })
     setText('')
+    setEditing('')
   }
   const facts: [string, string | undefined][] = [
     ['When', niceDay(job.date, today) + (job.time ? `, ${niceTime(job.time)}` : '')],
@@ -83,13 +87,16 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
       {job.requests && <Fold title="Other wishes"><T>{job.requests}</T></Fold>}
       <Fold title="Job reminders">
         {[...job.reminders].sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => (
-          <Check key={r.id} first={!i} checked={r.done} title={r.text} detail={niceDay(r.date, today)}
+          <View key={r.id} style={i > 0 && s.above}>
+          <Check first checked={r.done} title={r.text} detail={niceDay(r.date, today)}
             onChange={() => save('jobs', { ...job, reminders: job.reminders.map((x) => (x.id === r.id ? { ...x, done: !x.done } : x)) }, true)} />
+          <LineTools what={r.text} onEdit={() => { setText(r.text); setDay(r.date); setEditing(r.id) }} onDelete={() => save('jobs', { ...job, reminders: job.reminders.filter((x) => x.id !== r.id) })} />
+          </View>
         ))}
-        <Field id="reminder" label="New reminder" value={text} onChangeText={setText} onSubmitEditing={addReminder} />
+        <Field id="reminder" label={editing ? 'Change reminder' : 'New reminder'} value={text} onChangeText={setText} onSubmitEditing={addReminder} />
         <View style={s.two}>
           <View style={s.half}><DateInput id="reminder-day" label="Reminder day" value={day} onChange={setDay} /></View>
-          <Btn disabled={!text.trim() || !day} onPress={addReminder}>Add</Btn>
+          <Btn disabled={!text.trim() || !day} onPress={addReminder}>{editing ? 'Save' : 'Add'}</Btn>
         </View>
       </Fold>
       {send && <SendSheet kind={send} job={job} ctx={ctx} onClose={() => setSend(undefined)} />}

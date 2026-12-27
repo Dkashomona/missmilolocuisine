@@ -1,5 +1,5 @@
 import { getRandomBytes } from 'expo-crypto'
-import type { CollectionName, Collections } from '../types'
+import type { CollectionName, Collections, Entry, Job } from '../types'
 
 export type Role = 'admin' | 'staff'
 export type Rows = { [K in CollectionName]: Collections[K][] }
@@ -31,6 +31,9 @@ export interface Backend {
   watch<K extends CollectionName>(name: K, next: (rows: Collections[K][]) => void, fail: (e: Error) => void): () => void
   put<K extends CollectionName>(name: K, row: Collections[K]): Promise<void>
   remove(name: CollectionName, id: string): Promise<void>
+  /** A job and its money, deleted or put back together: all of it or nothing. */
+  removeJob(job: Job, money: Entry[]): Promise<void>
+  putJob(job: Job, money: Entry[]): Promise<void>
   /** Saves a receipt picture, given by its address on this device, and gives back its path. */
   savePhoto(id: string, picture: string): Promise<string>
   photoUrl(path: string): Promise<string>

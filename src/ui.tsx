@@ -291,13 +291,13 @@ export const Sure = ({ ask = 'Delete this?', onYes, onNo }: { ask?: string; onYe
 )
 
 /** Edit and Delete under one line of a list. Delete asks first. */
-export function LineTools({ what, ask, onEdit, onDelete }: { what: string; ask?: string; onEdit: () => void; onDelete: () => void }) {
+export function LineTools({ what, ask, onEdit, onDelete }: { what: string; ask?: string; onEdit: () => void; onDelete?: () => void }) {
   const [sure, setSure] = useState(false)
-  if (sure) return <View style={{ paddingBottom: 10 }}><Sure ask={ask} onNo={() => setSure(false)} onYes={() => { setSure(false); onDelete() }} /></View>
+  if (sure) return <View style={{ paddingBottom: 10 }}><Sure ask={ask} onNo={() => setSure(false)} onYes={() => { setSure(false); onDelete?.() }} /></View>
   return (
     <View style={{ flexDirection: 'row', gap: 18, marginTop: -6 }}>
       <Small icon="edit" ink={color.main} label={`Edit ${what}`} onPress={onEdit}>Edit</Small>
-      <Small icon="trash" ink={color.danger} label={`Delete ${what}`} onPress={() => setSure(true)}>Delete</Small>
+      {onDelete && <Small icon="trash" ink={color.danger} label={`Delete ${what}`} onPress={() => setSure(true)}>Delete</Small>}
     </View>
   )
 }

@@ -25,7 +25,7 @@ export function CheckForm({ check, today, onClose, onSave, onDelete }: {
       if (cents === null) return setError(`Check the amount for "${PLACES[p]}".`)
       amounts[p] = cents
     }
-    onSave({ id: check?.id ?? newId(), createdAt: check?.createdAt ?? Date.now(), date, ...amounts })
+    onSave({ id: check?.id ?? newId(), createdAt: check?.createdAt ?? Date.now(), fresh: check?.fresh, date, ...amounts })
   }
   return (
     <Sheet title={check ? 'Change money count' : 'Count the money'} onClose={onClose}

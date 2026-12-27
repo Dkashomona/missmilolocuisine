@@ -148,9 +148,9 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     dropJob: (job) => {
       const money = taxed.filter((e) => e.jobId === job.id)
       let undone = false
-      work('Deleting…', Promise.all([...money.map((e) => backend.remove('entries', e.id)), backend.remove('jobs', job.id)]).then(() => {}), 'Deleted', 'That was not deleted. Try again.', () => {
+      work('Deleting…', backend.removeJob(job, money), 'Deleted', 'That was not deleted. Try again.', () => {
         undone = true
-        work('Putting it back…', Promise.all([backend.put('jobs', job), ...money.map((e) => backend.put('entries', { ...e, tax: undefined }))]).then(() => {}), 'Put back', 'That could not be put back. Try again.')
+        work('Putting it back…', backend.putJob(job, money.map((e) => ({ ...e, tax: undefined }))), 'Put back', 'That could not be put back. Try again.')
       })
       wait(14_000).then(() => { if (!undone) for (const e of money) if (e.photo) backend.removePhoto(e.photo).catch(() => {}) })
     },

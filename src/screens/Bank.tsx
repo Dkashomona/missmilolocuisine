@@ -7,7 +7,7 @@ import { fromDay, niceDay } from '../dates'
 import { dollars } from '../money'
 import { salesByMethod } from '../reports'
 import { PLACES, type Check, type Entry, type Move, type Place } from '../types'
-import { Btn, Card, Fold, Head, Open, Row, s, Select, Sheet, T, Two } from '../ui'
+import { Btn, Card, Fold, Head, LineTools, LinkBtn, Open, Row, s, Select, Sheet, T, Two } from '../ui'
 
 const day = (d: string) => fromDay(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${dollars(Math.abs(n))}`
@@ -21,11 +21,13 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
   const close = () => setOpen(undefined)
   const used = new Set(c?.entries.map((e) => e.id))
   const show = (title: string, kind?: Entry['kind']) => () => openList({ title, pick: (e) => used.has(e.id) && (!kind || e.kind === kind) })
-  const older = c ? checks.filter((x) => x.date < c.latest.date) : []
 
   const moveRows = (list: Move[]) => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).map((m, i) => (
-    <Row key={m.id} first={!i} title={m.reason} detail={[niceDay(m.date, today), m.note].filter(Boolean).join(' · ')} onPress={() => setOpen({ move: m })}
+    <View key={m.id} style={i > 0 && s.above}>
+    <Row first title={m.reason} detail={[niceDay(m.date, today), m.note].filter(Boolean).join(' · ')} onPress={() => setOpen({ move: m })}
       right={<T num tone={m.dir === 'in' ? 'good' : undefined}>{signed(m.dir === 'in' ? m.amount : -m.amount)}</T>} />
+    <LineTools what={`${m.reason}, ${dollars(m.amount)}`} onEdit={() => setOpen({ move: m })} onDelete={() => drop('moves', m)} />
+    </View>
   ))
   return (
     <>
@@ -36,12 +38,13 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
         </Card>
       ) : (
         <>
-          <Result c={c} today={today} onMade={show('What Miss Milolo made')} onCount={() => setOpen({ check: c.latest })} />
+          <Result c={c} today={today} onMade={show('What Miss Milolo made')} onCount={() => setOpen({ check: c.latest })}
+            onClear={() => save('checks', { ...c.latest, fresh: true })} onBack={() => save('checks', { ...c.latest, fresh: undefined })} />
           <Two>
             <Btn style={s.half} onPress={() => setOpen({ move: undefined })}>Say where it went</Btn>
           </Two>
-          {older.length > 1 && (
-            <Select id="opening" label="Compare from" value={c.opening?.id ?? ''} onPick={setFrom} options={older.map((x) => ({ value: x.id, name: `Count of ${day(x.date)}` }))} />
+          {c.openings.length > 1 && (
+            <Select id="opening" label="Compare from" value={c.opening?.id ?? ''} onPick={setFrom} options={c.openings.map((x) => ({ value: x.id, name: `Count of ${day(x.date)}, ${dollars(checkTotal(x))}` }))} />
           )}
           <Fold title="How this adds up">
             <Sum first name={c.opening ? `Counted on ${day(c.opening.date)}` : 'Started with (no earlier count)'} value={dollars(c.opening ? checkTotal(c.opening) : 0)} />
@@ -63,7 +66,10 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
       {checks.length > 0 && (
         <Fold title="Money counts" note={String(checks.length)} closed>
           {checks.map((x, i) => (
-            <Row key={x.id} first={!i} title={day(x.date)} detail={`${dollars(x.bank)} in the bank`} onPress={() => setOpen({ check: x })} right={<T num>{dollars(checkTotal(x))}</T>} />
+            <View key={x.id} style={i > 0 && s.above}>
+            <Row first title={day(x.date)} detail={`${dollars(x.bank)} in the bank`} onPress={() => setOpen({ check: x })} right={<T num>{dollars(checkTotal(x))}</T>} />
+            <LineTools what={`count of ${day(x.date)}, ${dollars(checkTotal(x))}`} onEdit={() => setOpen({ check: x })} onDelete={() => drop('checks', x)} />
+            </View>
           ))}
         </Fold>
       )}
@@ -87,7 +93,7 @@ const Sum = ({ name, value, bold, first, onPress }: { name: string; value: strin
   </Open>
 )
 
-function Result({ c, today, onMade, onCount }: { c: Comparison; today: string; onMade: () => void; onCount: () => void }) {
+function Result({ c, today, onMade, onCount, onClear, onBack }: { c: Comparison; today: string; onMade: () => void; onCount: () => void; onClear: () => void; onBack: () => void }) {
   const since = c.opening ? `since ${day(c.opening.date)}` : 'from everything typed in'
   const title = c.missing > 0 ? 'Missing' : c.missing < 0 ? 'More than expected' : 'Nothing is missing'
   return (
@@ -97,6 +103,11 @@ function Result({ c, today, onMade, onCount }: { c: Comparison; today: string; o
         {c.missing !== 0 && <T num id="missing" tone={c.missing > 0 ? 'danger' : 'warn'} style={{ fontSize: 34, lineHeight: 42, fontWeight: '800' }}>{dollars(Math.abs(c.missing))}</T>}
         <T small tone="muted">Counted {c.latest.date === today ? 'today' : day(c.latest.date)}</T>
       </View>
+      {c.missing !== 0 && (
+        <LineTools what={title.toLowerCase()} onEdit={onCount} onDelete={onClear}
+          ask={`Clear this ${dollars(Math.abs(c.missing))}? The app then starts again from this count. Your sales, expenses and counts stay.`} />
+      )}
+      {c.latest.fresh && <LinkBtn onPress={onBack}>Cleared here. Compare with older counts again</LinkBtn>}
       <Two>
         <Fact name={`Miss Milolo made ${since}`} value={`${c.made.gain < 0 ? '−' : ''}${dollars(Math.abs(c.made.gain))}`} onPress={onMade} />
         <Fact name="In the bank" value={dollars(c.latest.bank)} onPress={onCount} />

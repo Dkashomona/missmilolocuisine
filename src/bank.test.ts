@@ -35,6 +35,15 @@ describe('bank check', () => {
     const c = compareMoney(entries, [], [...checks, check('mid', '2026-12-22', 100000)], 'mid')!
     expect([c.made.gain, c.missing]).toEqual([0, -15000])
   })
+  it('starts again from a cleared count', () => {
+    const cleared = [{ ...checks[0], fresh: true }, checks[1]]
+    expect(compareMoney(entries, [], cleared)!.missing).toBe(0)
+    // Counted again on the same day: still nothing to compare.
+    expect(compareMoney(entries, [], [...cleared, { ...check('b2', '2026-12-26', 1), createdAt: 2 }])!.missing).toBe(0)
+    // The next day only what came after counts, and older counts cannot be picked.
+    const next = compareMoney(entries, [], [...cleared, check('c', '2026-12-27', 120000)], 'a')!
+    expect([next.opening?.id, next.openings.length, next.expected, next.missing]).toEqual(['b', 1, 115000 + 7777, 2777])
+  })
 })
 
 describe('report periods', () => {
