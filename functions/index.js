@@ -25,7 +25,7 @@ export const readMoney = onCall({ region: 'us-east1', memory: '512MiB', maxInsta
     const answer = await google.models.generateContent({
       model: 'gemini-3.8-flash',
       contents,
-      config: { responseMimeType: 'application/json', responseJsonSchema: ANSWER, thinkingConfig: { thinkingLevel: 'LOW' }, maxOutputTokens: 8000 },
+      config: { responseMimeType: 'application/json', responseJsonSchema: ANSWER, thinkingConfig: { thinkingLevel: 'LOW' }, maxOutputTokens: 16000 },
     })
     await settle(cost(answer.usageMetadata))
     return JSON.parse(answer.text)

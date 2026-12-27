@@ -8,6 +8,8 @@ import { getPhoto } from './photo'
 import { withTax } from './reports'
 import { EntryForm, type EntryDraft } from './EntryForm'
 import { ListSheet, type ListOf } from './ListSheet'
+import { entriesOf, type Several } from './several'
+import { SeveralSheet } from './SeveralSheet'
 import { SearchSheet } from './SearchSheet'
 import { openNewest, watchVersion } from './platform/new-version'
 import { JobForm } from './JobForm'
@@ -28,7 +30,7 @@ const SAVING: Record<Exclude<CollectionName, 'entries'>, string> = {
   checks: 'Saving your money count…', moves: 'Saving where the money went…', reasons: 'Saving your list…', daysOff: 'Saving the day…',
 }
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
-type SheetState = { kind: 'entry'; draft: EntryDraft } | { kind: 'job'; job?: Job; date?: string } | { kind: 'account' } | { kind: 'photo' }
+type SheetState = { kind: 'entry'; draft: EntryDraft; /** The rest of a recording, to go back to. */ rest?: Several } | { kind: 'job'; job?: Job; date?: string } | { kind: 'account' } | { kind: 'photo' } | { kind: 'several'; several: Several }
 
 export interface Ctx {
   rows: Rows
@@ -178,6 +180,11 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     goJob: (id) => { setTab('Catering'); setJobId(id) },
   }
 
+  const saveSeveral = (several: Several) => {
+    const { entries, stores } = entriesOf(several, ready.stores, ctx.admin, today)
+    work(`Saving all ${entries.length}…`, backend.putSeveral(entries, stores), `Saved ${entries.length}`, 'That was not saved. Try again.',
+      () => work('Taking it back…', backend.removeSeveral(entries), 'Taken back', 'That could not be taken back. Try again.'))
+  }
   const removeJob = (job: Job) => {
     ctx.dropJob(job)
     setSheet(undefined)
@@ -257,8 +264,22 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       {search !== undefined && !sheet && !list && <SearchSheet ctx={ctx} text={search} onText={setSearch} onClose={() => setSearch(undefined)} />}
       {list && !sheet && <ListSheet ctx={ctx} list={list} onClose={() => setList(undefined)} />}
       {sheet?.kind === 'entry' && (
-        <EntryForm ctx={ctx} backend={backend} draft={sheet.draft} onClose={() => setSheet(undefined)} onDelete={(entry) => { ctx.dropEntry(entry); setSheet(undefined) }}
-          onSave={(entry) => { save('entries', entry); setSheet(undefined) }} />
+        <EntryForm ctx={ctx} backend={backend} draft={sheet.draft} onClose={() => setSheet(sheet.rest && { kind: 'several', several: sheet.rest })} onDelete={(entry) => { ctx.dropEntry(entry); setSheet(undefined) }}
+          onSeveral={(several) => setSheet({ kind: 'several', several })}
+          onSave={(entry) => {
+            save('entries', entry)
+            const { rest } = sheet
+            const left = rest?.fills.filter((f) => !('fill' in sheet.draft) || f !== sheet.draft.fill)
+            setSheet(rest && left?.length ? { kind: 'several', several: { ...rest, fills: left } } : undefined)
+          }} />
+      )}
+      {sheet?.kind === 'several' && (
+        <SeveralSheet ctx={ctx} several={sheet.several} onClose={() => setSheet(undefined)} onSave={() => { saveSeveral(sheet.several); setSheet(undefined) }}
+          onChange={(fills) => setSheet(fills.length ? { kind: 'several', several: { ...sheet.several, fills } } : undefined)}
+          onEdit={(i) => {
+            const { fills, side, jobId } = sheet.several
+            setSheet({ kind: 'entry', draft: { kind: fills[i].kind, side, jobId, fill: fills[i] }, rest: sheet.several })
+          }} />
       )}
       {sheet?.kind === 'photo' && (
         <Sheet title="Add a receipt" onClose={() => setSheet(undefined)}>

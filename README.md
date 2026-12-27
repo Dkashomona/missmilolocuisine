@@ -11,6 +11,7 @@ Tracks what Miss Milolo Cuisine spends and sells, for the food truck and for cat
 - **Export**, on the Reports page: the sales or the expenses of the chosen time as a file for Excel.
 - Sales tax for catering: the admin sets the rate, and each job can use it or not.
 - Tap a total to see the sales and expenses behind it, and tap one of those to open it with its receipt.
+- Reports, Items: every item that was on a receipt or was said, by item and by store, with the last price at each store and where it costs less. Stores are only called cheaper when the size is known.
 - Receipt photos on expenses, kept in Firebase Storage.
 - People create an account with an email or Google, confirm the email, and the admin lets them in. Each device then opens with a 4-digit PIN. The PIN only locks that screen; the account protects the data.
 

@@ -1,7 +1,7 @@
 // Stops the reader when it has used its money for the month. Amounts are in millionths of a dollar.
 export const MONTHLY = 5_000_000
 /** Set aside before each reading: the longest answer, and a usual picture or recording. */
-export const MOST = 70_000
+export const MOST = 130_000
 
 // Google's price per token from January 1, 2027. The price before that is lower, so the stop comes early, never late.
 const ASKED = 1.5

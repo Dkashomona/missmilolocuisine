@@ -49,7 +49,16 @@ export interface Reminder {
 }
 
 /** A name with a price, like an extra item or a fee. */
-export interface Line { name: string; amount: number }
+export interface Line {
+  name: string
+  amount: number
+  /** Only on receipt items: the everyday name, like "Rice" for "GV RICE 20LB". */
+  plain?: string
+  /** How much was bought in all, in `unit`. */
+  qty?: number
+  unit?: Unit
+}
+export type Unit = 'lb' | 'gal' | 'each'
 
 export interface Job {
   id: string
@@ -140,6 +149,8 @@ export interface Business {
   taxRate?: number
   /** Words the admin took off the "What for" list of expenses. */
   hiddenWhat?: string[]
+  /** Receipt items that the admin gave another name, by their key. */
+  itemNames?: Record<string, string>
 }
 
 export interface Collections {

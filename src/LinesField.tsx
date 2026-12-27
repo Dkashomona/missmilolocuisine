@@ -5,14 +5,14 @@ import type { Line } from './types'
 import { Btn, Field, IconBtn, s, T } from './ui'
 
 /** Names with a price, and what is typed in the two fields but not added yet. */
-export interface Lines { list: Line[]; name: string; amount: string }
+export interface Lines { list: Line[]; name: string; amount: string; /** The line that is being changed. */ was?: Line }
 
 export const toLines = (list: Line[] = []): Lines => ({ list, name: '', amount: '' })
 /** Text still in the fields counts too, so Save never loses it. Gives back null when the amount cannot be read. */
-export function fromLines({ list, name, amount }: Lines): Line[] | null {
+export function fromLines({ list, name, amount, was }: Lines): Line[] | null {
   const cents = amount.trim() ? parseMoney(amount) : 0
   if (cents === null || (amount.trim() && !name.trim())) return null
-  return name.trim() ? [...list, { name: name.trim(), amount: cents }] : list
+  return name.trim() ? [...list, { ...(was?.name === name.trim() ? was : {}), name: name.trim(), amount: cents }] : list
 }
 
 export function LinesField({ id, label, hint, none, value, onChange }: {
@@ -29,7 +29,7 @@ export function LinesField({ id, label, hint, none, value, onChange }: {
   const change = (i: number) => {
     const rest = fromLines({ ...value, list: list.filter((_, n) => n !== i) })
     if (!rest) return
-    onChange({ list: rest, name: list[i].name, amount: list[i].amount ? moneyInput(list[i].amount) : '' })
+    onChange({ list: rest, name: list[i].name, amount: list[i].amount ? moneyInput(list[i].amount) : '', was: list[i] })
     field.current?.focus()
   }
   return (

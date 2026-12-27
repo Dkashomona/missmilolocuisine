@@ -6,6 +6,7 @@ import { niceDay } from '../dates'
 import { dollars } from '../money'
 import { storeSpending } from '../reports'
 import type { Store } from '../types'
+import { sameName } from '../smart'
 import { Actions, Btn, Card, Field, Flat, Fold, Head, LineTools, Row, s, Sheet, T } from '../ui'
 
 export function Stores({ rows, today, admin, save, drop, openList }: Ctx) {
@@ -54,7 +55,7 @@ function StoreForm({ stores, store, onClose, onSave }: {
   const build = (active: boolean): Store => ({ id: store?.id ?? newId(), name: name.trim(), place: place.trim() || undefined, active })
   const submit = () => {
     if (!name.trim()) return setError('Type the store name.')
-    if (stores.some((x) => x.id !== store?.id && x.name.toLowerCase() === name.trim().toLowerCase())) return setError('That store is already on the list.')
+    if (stores.some((x) => x.id !== store?.id && sameName(x.name, name))) return setError('That store is already on the list.')
     onSave(build(store?.active ?? true))
   }
   return (

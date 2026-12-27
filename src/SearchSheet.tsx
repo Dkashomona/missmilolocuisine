@@ -24,11 +24,11 @@ export function SearchSheet({ ctx, text, onText, onClose }: { ctx: Ctx; text: st
   const job = new Map(rows.jobs.map((x) => [x.id, x.client]))
   const jobs = words.length ? rows.jobs.filter((j) => has(j.client, j.phone, j.email, j.place, j.packageName, j.includes, j.requests, j.status)) : []
   const stores = words.length ? rows.stores.filter((x) => has(x.name, x.place)) : []
-  const entries = words.length ? rows.entries.filter((e) => has(e.method, e.note, e.category, e.storeId && store.get(e.storeId), e.jobId && job.get(e.jobId), moneyInput(e.amount), dollars(e.amount), e.kind, e.side === 'truck' ? 'food truck' : 'catering')) : []
+  const entries = words.length ? rows.entries.filter((e) => has(e.method, e.note, e.category, ...(e.items ?? []).flatMap((l) => [l.name, l.plain]), e.storeId && store.get(e.storeId), e.jobId && job.get(e.jobId), moneyInput(e.amount), dollars(e.amount), e.kind, e.side === 'truck' ? 'food truck' : 'catering')) : []
   const none = !jobs.length && !stores.length && !entries.length
   return (
     <Sheet title="Search" onClose={onClose}>
-      <Field id="search" label="Name, store, note or amount" autoFocus autoCorrect={false} returnKeyType="search" placeholder="Like Kroger, Sarah or 114.48" value={text} onChangeText={onText} />
+      <Field id="search" label="Name, store, item, note or amount" autoFocus autoCorrect={false} returnKeyType="search" placeholder="Like Kroger, Sarah or 114.48" value={text} onChangeText={onText} />
       {text.trim() !== '' && text !== asked ? <Working>Searching…</Working> : words.length > 0 && none && <T tone="muted" role="status">Nothing found for “{asked.trim()}”.</T>}
       {jobs.length > 0 && (
         <View><T h2>Catering jobs</T>

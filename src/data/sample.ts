@@ -34,17 +34,25 @@ function sampleRows(): Rows {
   const e = (x: Omit<Entry, 'id' | 'createdAt'>): Entry => ({ ...x, id: `e${++n}`, createdAt: n })
   const truck = (d: number, method: Entry['method'], amount: number) =>
     e({ kind: 'sale', side: 'truck', date: day(d), method, amount })
+  /** What was on a receipt. The prices go up a little, and one store costs less. */
+  const food = (ago: number, part: number): Entry['items'] => {
+    const cost = (n: number) => Math.round((n * part * (100 - ago)) / 10_000)
+    return [
+      { name: 'RICE JASMINE 20LB', plain: 'Rice', qty: 40, unit: 'lb', amount: cost(4600) }, { name: 'CHICKEN LEG QTR', plain: 'Chicken legs', qty: 40, unit: 'lb', amount: cost(5200) },
+      { name: 'PALM OIL 1GAL', plain: 'Palm oil', qty: 1, unit: 'gal', amount: cost(2400) }, { name: 'PLANTAINS', plain: 'Plantains', qty: 20, unit: 'each', amount: cost(1300) },
+    ]
+  }
   // Older weeks, so the reports have something to compare.
   const older = Array.from({ length: 24 }, (_, i) => {
     const ago = -9 - i * 7
     const swing = [0, 9, 4, 14, 7, 2][i % 6] * 2500 - i * 900
     return [
       truck(ago, 'Square', 74000 + swing), truck(ago, 'Cash', 21500 + swing / 5), truck(ago - 1, 'DoorDash', 31000 - swing / 4),
-      e({ kind: 'expense', side: 'truck', date: day(ago), method: 'Card', storeId: 's1', category: 'Food', amount: 43000 + swing / 3 }),
+      e({ kind: 'expense', side: 'truck', date: day(ago), method: 'Card', storeId: 's1', category: 'Food', amount: 43000 + swing / 3, items: food(i, 100) }),
       e({ kind: 'expense', side: 'truck', date: day(ago - 1), method: 'Card', category: 'Gas', amount: 6100 }),
       ...(i % 3 ? [] : [
         e({ kind: 'sale', side: 'catering', date: day(ago - 2), method: 'Venmo', amount: 65000 + swing }),
-        e({ kind: 'expense', side: 'catering', date: day(ago - 3), method: 'Card', storeId: 's2', category: 'Food', amount: 24500 }),
+        e({ kind: 'expense', side: 'catering', date: day(ago - 3), method: 'Card', storeId: 's2', category: 'Food', amount: 24500, items: food(i, 85) }),
       ]),
     ].map((x) => ({ ...x, amount: Math.round(x.amount) }))
   }).flat()
@@ -53,7 +61,7 @@ function sampleRows(): Rows {
     e({ kind: 'sale', side: 'catering', jobId: 'j3', date: day(-6), method: 'Venmo', amount: 78000 }),
     e({ kind: 'expense', side: 'catering', jobId: 'j3', date: day(-7), method: 'Card', storeId: 's2', category: 'Food', amount: 21460 }),
     e({ kind: 'sale', side: 'catering', jobId: 'j1', date: day(-2), method: 'Cash App', amount: 100000, note: 'Deposit' }),
-    e({ kind: 'expense', side: 'catering', jobId: 'j1', date: day(-1), method: 'Card', storeId: 's3', category: 'Food', amount: 18635 }),
+    e({ kind: 'expense', side: 'catering', jobId: 'j1', date: day(-1), method: 'Card', storeId: 's3', category: 'Food', amount: 18635, items: [{ name: 'PALM OIL 1GAL', plain: 'Palm oil', qty: 1, unit: 'gal', amount: 2150 }, { name: 'Cassava leaves', amount: 3800 }, { name: 'Fumbwa', amount: 2600 }] }),
     truck(-3, 'Square', 41250), truck(-3, 'Cash', 12600), truck(-2, 'DoorDash', 18875), truck(-2, 'Square', 38400),
     truck(-1, 'Square', 44720), truck(-1, 'Cash', 9800),
     e({ kind: 'expense', side: 'truck', date: day(-1), method: 'Card', category: 'Gas', amount: 6240 }),
@@ -148,11 +156,25 @@ export function sampleBackend(): Backend {
       this.put('jobs', job)
       for (const e of money) this.put('entries', e)
     },
+    async putSeveral(entries, stores) {
+      for (const x of stores) this.put('stores', x)
+      for (const e of entries) this.put('entries', e)
+    },
+    async removeSeveral(entries) {
+      for (const e of entries) this.remove('entries', e.id)
+    },
     reader: {
       ready: async () => true,
       async read({ from, kind, today }) {
         await new Promise((done) => setTimeout(done, 1500))
         const heard = 'This is a sample answer. The real app writes what you said here.'
+        if (kind === 'either') {
+          return {
+            heard, sale: false, amount: 45.3, day: today, store: 'Family market', method: 'Cash', what: 'Food',
+            items: [{ name: 'Rice, 20 lb', plain: 'Rice', count: 1, size: 20, unit: 'lb', amount: 21.99 }, { name: 'Palm oil', plain: 'Palm oil', count: 1, amount: 23.31 }],
+            more: [{ sale: false, amount: 30, day: today, store: 'Corner market', what: 'Food', items: [{ name: 'Chicken legs, 10 lb', plain: 'Chicken legs', count: 1, size: 10, unit: 'lb', amount: 30 }] }],
+          }
+        }
         if (kind === 'sale') return { heard, amount: 250, day: today, method: 'Cash' }
         return {
           heard: from === 'voice' ? heard : undefined, amount: 45.3, tax: 2.31, day: today, store: 'Family market', method: 'Cash', what: 'Food',

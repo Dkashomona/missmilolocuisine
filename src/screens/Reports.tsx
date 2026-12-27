@@ -9,6 +9,7 @@ import { between, inside, salesByMethod, spendingBy, totals, type Totals } from 
 import type { Entry } from '../types'
 import { Bars, Btn, Card, Columns, Facts, Fold, Head, Row, Segments, T } from '../ui'
 import { Bank } from './Bank'
+import { Items } from './Items'
 
 const SIDES = ['All', 'Food truck', 'Catering'] as const
 const COUNT: Record<Unit, number> = { Day: 14, Week: 8, Month: 12, '3 months': 8, Year: 5 }
@@ -19,11 +20,11 @@ const SPENT = '#5f86ea'
 const gainOf = (t: Totals) => `${t.gain < 0 ? '−' : ''}${dollars(Math.abs(t.gain))}`
 
 export function Reports({ bank, ...ctx }: Ctx & { bank: boolean }) {
-  const [page, setPage] = useState<'Reports' | 'Bank check'>(bank ? 'Bank check' : 'Reports')
+  const [page, setPage] = useState<'Reports' | 'Items' | 'Bank check'>(bank ? 'Bank check' : 'Reports')
   return (
     <>
-      {ctx.admin && <Segments label="Page" options={['Reports', 'Bank check']} value={page} onPick={setPage} />}
-      {ctx.admin && page === 'Bank check' ? <Bank {...ctx} start={bank} /> : <Evolution {...ctx} />}
+      <Segments label="Page" options={ctx.admin ? ['Reports', 'Items', 'Bank check'] : ['Reports', 'Items']} value={page} onPick={setPage} />
+      {ctx.admin && page === 'Bank check' ? <Bank {...ctx} start={bank} /> : page === 'Items' ? <Items {...ctx} /> : <Evolution {...ctx} />}
     </>
   )
 }
