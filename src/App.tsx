@@ -27,7 +27,7 @@ type Tab = (typeof TABS)[number]
 /** What the hourglass says while something is saved. */
 const SAVING: Record<Exclude<CollectionName, 'entries'>, string> = {
   stores: 'Saving the store…', jobs: 'Saving the job…', packages: 'Saving the package…', business: 'Saving your details…',
-  checks: 'Saving your money count…', moves: 'Saving where the money went…', reasons: 'Saving your list…', daysOff: 'Saving the day…',
+  checks: 'Saving your money count…', moves: 'Saving this money…', reasons: 'Saving your list…', daysOff: 'Saving the day…',
 }
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 type SheetState = { kind: 'entry'; draft: EntryDraft; /** The rest of a recording, to go back to. */ rest?: Several } | { kind: 'job'; job?: Job; date?: string } | { kind: 'account' } | { kind: 'photo' } | { kind: 'several'; several: Several }

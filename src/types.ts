@@ -107,7 +107,7 @@ export type Check = { id: string; date: string; createdAt: number; fresh?: boole
 
 /** The words the list starts with. Every reason that is typed joins them. */
 export const OUT_REASONS = ['App fees', 'Taken for home', 'Loan or debt', 'Tax', 'Lost or stolen', 'Other'] as const
-export const IN_REASONS = ['Own money put in', 'Loan received', 'Other'] as const
+export const IN_REASONS = ['Own money put in', 'Loan received', 'Gift', 'Money back from a store', 'Other'] as const
 
 /** Money that moved without being a sale or a business expense. */
 export interface Move {
@@ -117,6 +117,8 @@ export interface Move {
   amount: number
   /** The admin's own words, or one of the first ones above. */
   reason: string
+  /** Where the money is, or where it was taken from. Money typed in before this was asked has none. */
+  place?: Place
   note?: string
   createdAt: number
 }

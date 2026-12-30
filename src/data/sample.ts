@@ -78,7 +78,7 @@ function sampleRows(): Rows {
   ]
   const moves: Move[] = [
     { id: 'm1', dir: 'out', date: day(-2), amount: 5300, reason: 'App fees', note: 'Square', createdAt: 1 },
-    { id: 'm2', dir: 'out', date: day(-1), amount: 10000, reason: 'Taken for home', createdAt: 2 },
+    { id: 'm2', dir: 'out', date: day(-1), amount: 10000, reason: 'Taken for home', place: 'cash', createdAt: 2 },
   ]
   const business: Business[] = [{ id: 'main', phone: '(859) 555-0100', email: 'hello@example.com', address: 'Lexington, Kentucky', howToPay: 'Cash App: $sample\nVenmo: @sample\nCash or card on the day', taxRate: 600, terms: 'Sample note. Write your own, for example about the deposit.' }]
   const daysOff: DayOff[] = [{ id: day(6), note: 'Food truck at the market' }]

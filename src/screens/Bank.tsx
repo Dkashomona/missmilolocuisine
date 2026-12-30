@@ -14,7 +14,7 @@ const signed = (n: number) => `${n < 0 ? '−' : '+'}${dollars(Math.abs(n))}`
 
 /** What should be there, what is there, and what explains the difference. Admin only. */
 export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start?: boolean }) {
-  const [open, setOpen] = useState<{ check?: Check } | { move?: Move } | { reason: string } | undefined>(start && !rows.checks.length ? { check: undefined } : undefined)
+  const [open, setOpen] = useState<{ check?: Check } | { move?: Move; start?: Move['dir'] } | { reason: string } | undefined>(start && !rows.checks.length ? { check: undefined } : undefined)
   const [from, setFrom] = useState('')
   const c = compareMoney(rows.entries, rows.moves, rows.checks, from)
   const checks = [...rows.checks].sort(newestCheck)
@@ -24,7 +24,7 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
 
   const moveRows = (list: Move[]) => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).map((m, i) => (
     <View key={m.id} style={i > 0 && s.above}>
-    <Row first title={m.reason} detail={[niceDay(m.date, today), m.note].filter(Boolean).join(' · ')} onPress={() => setOpen({ move: m })}
+    <Row first title={m.reason} detail={[m.place && PLACES[m.place], niceDay(m.date, today), m.note, c && m.date > c.latest.date && 'counts from your next money count'].filter(Boolean).join(' · ')} onPress={() => setOpen({ move: m })}
       right={<T num tone={m.dir === 'in' ? 'good' : undefined}>{signed(m.dir === 'in' ? m.amount : -m.amount)}</T>} />
     <LineTools what={`${m.reason}, ${dollars(m.amount)}`} onEdit={() => setOpen({ move: m })} onDelete={() => drop('moves', m)} />
     </View>
@@ -35,12 +35,14 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
       <Columns left={!c ? (
         <Card title="How much is in the bank?">
           <T tone="muted">Tap "Count money" and type what is in the bank and in cash today. The app then compares it with what Miss Milolo made, and shows if money is missing.</T>
+          <Btn onPress={() => setOpen({ move: undefined, start: 'in' })}>Add other money</Btn>
         </Card>
       ) : (
         <>
           <Result c={c} today={today} onMade={show('What Miss Milolo made')} onCount={() => setOpen({ check: c.latest })}
             onClear={() => save('checks', { ...c.latest, fresh: true })} onBack={() => save('checks', { ...c.latest, fresh: undefined })} />
           <Two>
+            <Btn style={s.half} onPress={() => setOpen({ move: undefined, start: 'in' })}>Add other money</Btn>
             <Btn style={s.half} onPress={() => setOpen({ move: undefined })}>Say where it went</Btn>
           </Two>
           {c.openings.length > 1 && (
@@ -60,11 +62,10 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
             {!c.opening && <T small tone="muted">With no earlier count, the app starts from $0 and uses every sale and expense typed in. For a better answer, count the money for an earlier day too.</T>}
           </Fold>
         )}
-      {rows.moves.length > 0 && (
-        <Fold title="Where money went" note={String(rows.moves.length)} closed>
-          {moveRows(rows.moves)}
-        </Fold>
-      )}
+      {([['Other money that came in', 'in'], ['Where money went', 'out']] as const).map(([title, dir]) => {
+        const list = rows.moves.filter((m) => m.dir === dir)
+        return list.length > 0 && <Fold key={dir} title={title} note={dollars(list.reduce((n, m) => n + m.amount, 0))} closed>{moveRows(list)}</Fold>
+      })}
       {checks.length > 0 && (
         <Fold title="Money counts" note={String(checks.length)} closed>
           {checks.map((x, i) => (
@@ -83,7 +84,7 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
         <CheckForm check={open.check} today={today} onClose={close} onSave={(x) => { save('checks', x); close() }} onDelete={(x) => { drop('checks', x); close() }} />
       )}
       {open && 'move' in open && (
-        <MoveForm move={open.move} moves={rows.moves} hidden={rows.reasons[0]?.hidden ?? []} today={today} onClose={close}
+        <MoveForm move={open.move} start={open.start} moves={rows.moves} hidden={rows.reasons[0]?.hidden ?? []} today={today} onClose={close}
           onHide={(hidden) => save('reasons', { id: 'main', hidden }, true)} onSave={(list) => { list.forEach((x) => save('moves', x)); close() }} onDelete={(x) => { drop('moves', x); close() }} />
       )}
     </>
@@ -141,7 +142,7 @@ function Clues({ c }: { c: Comparison }) {
       if (n && !c.latest[place]) clues.push(`You sold ${dollars(n)} in ${method}, and the count says $0 there. Was it all moved to the bank?`)
     }
     clues.push('Look for a purchase or money taken for home that was not typed in.')
-  } else if (c.missing < 0) clues.push('Look for a sale, or your own money put in, that was not typed in.')
+  } else if (c.missing < 0) clues.push('Look for a sale that was not typed in.', 'If it came from somewhere else, tap "Add other money" and type the source.')
   if (!clues.length) return null
   return (
     <View style={[s.above, { paddingTop: 10, gap: 6 }]}>
