@@ -65,7 +65,7 @@ export function AccountSheet({ backend, changePin, team, say, onClose }: {
       <Check first choice checked={reads} title="Google may read my photos and recordings" detail={reads ? 'Turn it off, and you type everything yourself' : 'Off. The app asks you again when you use them'}
         onChange={() => { allowReader(!reads); setReads(!reads) }} />
       <PageLinks />
-      {!backend.sample && <DeleteAccount alone={backend.role === 'admin' && !!members && !members.some((m) => m.role === 'admin' && m.email !== backend.email)} />}
+      {!backend.sample && <DeleteAccount alone={backend.role === 'admin' && !members?.some((m) => m.role === 'admin' && m.email !== backend.email)} />}
     </Sheet>
   )
 }
