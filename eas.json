@@ -4,6 +4,6 @@
     "production": { "environment": "production", "autoIncrement": true }
   },
   "submit": {
-    "production": {}
+    "production": { "ios": { "ascAppId": "6854700428" } }
   }
 }
