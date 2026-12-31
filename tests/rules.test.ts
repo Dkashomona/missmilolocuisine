@@ -72,9 +72,21 @@ describe('who can see and change the numbers', () => {
     await assertSucceeds(deleteDoc(doc(boss, 'members/new@x.com')))
     await assertFails(getDoc(doc(fresh, 'entries/e')))
   })
-  it('keeps an admin from locking themselves out', async () => {
+  it('lets people delete their own account and nobody else', async () => {
+    const add = (path: string, x: object) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), x))
+    await add('members/gone@x.com', { role: 'staff' })
+    await add('requests/gone@x.com', { name: 'Gone' })
+    await assertFails(deleteDoc(doc(as('cook@x.com').firestore(), 'members/gone@x.com')))
+    await assertFails(deleteDoc(doc(as('stranger@x.com').firestore(), 'requests/gone@x.com')))
+    const db = as('gone@x.com').firestore()
+    await assertSucceeds(writeBatch(db).delete(doc(db, 'members/gone@x.com')).delete(doc(db, 'requests/gone@x.com')).commit())
+    await assertFails(getDoc(doc(db, 'entries/e')))
+    // Also for someone who was never let in.
+    const never = as('stranger@x.com').firestore()
+    await assertSucceeds(writeBatch(never).delete(doc(never, 'members/stranger@x.com')).delete(doc(never, 'requests/stranger@x.com')).commit())
+  })
+  it('keeps an admin from changing their own role', async () => {
     const boss = as('boss@x.com').firestore()
-    await assertFails(deleteDoc(doc(boss, 'members/boss@x.com')))
     await assertFails(setDoc(doc(boss, 'members/boss@x.com'), { name: 'Boss', role: 'staff' }))
   })
   it('leaves the store list to the admin', async () => {

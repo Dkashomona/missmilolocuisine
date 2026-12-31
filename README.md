@@ -60,3 +60,7 @@ The PDF is drawn in `src/pdf.ts`. Colours and buttons are in `src/ui.tsx`, the l
 - Google sign-in: it needs a native Google library and a development build. Email and password work.
 - Changes made without signal are kept only while the app stays open. The website keeps them after closing too.
 - Before the App Store: account deletion inside the app, and a private sign-in option next to Google.
+
+## App Store
+
+`eas.json` builds the iPhone app on Expo's servers. The Firebase settings are not in this repository, so they are sent once with `npx eas-cli env:push production --path .env.local`; a store build stops without them. The pages Apple asks for are in `public/privacy` and `public/support`. People can delete their account in the app, are asked before Google reads a photo or recording, and can look around with sample numbers without an account.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Image, Platform, Pressable, useWindowDimensions, View } from 'react-native'
 import type { Ctx } from './App'
+import { useReaderQuestion } from './consent'
 import { newId, type Backend } from './data/backend'
 import { DateInput } from './DateInput'
 import { fromDay, niceDay } from './dates'
@@ -69,6 +70,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete, onSe
   const [smart, setSmart] = useState(false)
   const [read, setRead] = useState('')
   const reading = useRef(0)
+  const { allowed, question } = useReaderQuestion()
   const wide = useWindowDimensions().width >= 480
 
   useEffect(() => {
@@ -164,7 +166,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete, onSe
     setBusy('reading')
     setRead('')
     let why = 'I could not read this receipt.'
-    if (await backend.reader.ready()) {
+    if (await backend.reader.ready() && await allowed()) {
       try {
         const [f] = await readOnline('photo', picked)
         if (mine !== reading.current) return
@@ -322,6 +324,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete, onSe
       <Sheet title="One moment" onClose={onClose}>
         {photoBox}
         <Working>{busy === 'listening' ? 'Writing down what you said…' : 'Reading your receipt…'}</Working>
+        {question}
       </Sheet>
     )
   }
@@ -420,6 +423,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete, onSe
           ]} />
         </View>
       )}
+      {question}
     </Sheet>
   )
 }

@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { settings } from './config'
+import { App } from './App'
+import { DeleteAccount } from './DeleteAccount'
 import type { Access } from './data/firebase'
 import { sampleBackend } from './data/sample'
 import { messageFor, SignIn } from './SignIn'
@@ -17,7 +19,15 @@ function SampleGate() {
   return <PinGate backend={backend} />
 }
 
+/** Opens the whole app with sample numbers, without an account. Nothing is kept. */
+function LookAround({ onLeave }: { onLeave: () => void }) {
+  const backend = useMemo(() => ({ ...sampleBackend(), signOut: async () => onLeave() }), [onLeave])
+  return <App backend={backend} />
+}
+
 function FirebaseGate() {
+  const [trying, setTrying] = useState(false)
+  const leaveSample = useCallback(() => setTrying(false), [])
   const [access, setAccess] = useState<Access>()
   const [round, setRound] = useState(0)
   const recheck = useRef<() => Promise<boolean>>(undefined)
@@ -39,12 +49,13 @@ function FirebaseGate() {
   }, [round])
 
   if (access?.at === 'ready') return <PinGate key={access.backend.email} backend={access.backend} />
+  if (trying) return <LookAround onLeave={leaveSample} />
   return (
     <Glass>
       {!access && <Working>Opening…</Working>}
-      {access?.at === 'signed-out' && <SignIn />}
+      {access?.at === 'signed-out' && <SignIn onTry={() => setTrying(true)} />}
       {access?.at === 'verify' && <Verify email={access.email} recheck={() => recheck.current!()} />}
-      {access?.at === 'ask' && <Ask email={access.email} asked={access.asked} />}
+      {access?.at === 'ask' && <Ask email={access.email} asked={access.asked} onTry={() => setTrying(true)} />}
       {access?.at === 'error' && (
         <>
           <T role="alert">Your account could not be checked. Check the connection and try again.</T>
@@ -84,11 +95,12 @@ function Verify({ email, recheck }: { email: string; recheck: () => Promise<bool
       <Btn main onPress={check}>I opened the link</Btn>
       <Btn onPress={send}>Send the email again</Btn>
       <LinkBtn onPress={leave}>Use another account</LinkBtn>
+      <DeleteAccount />
     </>
   )
 }
 
-function Ask({ email, asked }: { email: string; asked: boolean }) {
+function Ask({ email, asked, onTry }: { email: string; asked: boolean; onTry: () => void }) {
   const [error, setError] = useState('')
   const ask = async () => {
     try {
@@ -107,7 +119,9 @@ function Ask({ email, asked }: { email: string; asked: boolean }) {
       </T>
       {error !== '' && <T tone="danger" role="alert">{error}</T>}
       {!asked && <Btn main onPress={ask}>Ask to join</Btn>}
+      <Btn onPress={onTry}>Look around with sample numbers</Btn>
       <LinkBtn onPress={leave}>Use another account</LinkBtn>
+      <DeleteAccount />
     </>
   )
 }

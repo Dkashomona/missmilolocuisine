@@ -1,14 +1,19 @@
+import { useState } from 'react'
 import { View } from 'react-native'
 import type { Backend, Member, Person } from './data/backend'
-import { Btn, Chips, Head, Pill, s, Sheet, T } from './ui'
+import { allowReader, readerAllowed } from './consent'
+import { DeleteAccount } from './DeleteAccount'
+import { PageLinks } from './links'
+import { Btn, Check, Chips, Head, Pill, s, Sheet, T } from './ui'
 
 export type TeamList = { members: Member[]; asking: Person[] }
 
 /** Who is signed in and, for the admin, who may open the app. */
 export function AccountSheet({ backend, changePin, team, say, onClose }: {
-  backend: Backend; changePin: () => void; team?: TeamList; say: (text: string, undo?: () => void) => void; onClose: () => void
+  backend: Backend; changePin?: () => void; team?: TeamList; say: (text: string, undo?: () => void) => void; onClose: () => void
 }) {
   const access = backend.team
+  const [reads, setReads] = useState(readerAllowed)
   const run = (work: Promise<void>, done: string, undo?: () => void) =>
     work.then(() => say(done, undo), () => say('That did not work. Try again.'))
   const members = team && [...team.members].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email))
@@ -54,9 +59,13 @@ export function AccountSheet({ backend, changePin, team, say, onClose }: {
         </>
       )}
       <View style={s.two}>
-        <Btn style={s.half} onPress={changePin}>Change PIN</Btn>
-        {backend.signOut && <Btn style={s.half} onPress={() => backend.signOut!()}>Sign out</Btn>}
+        {changePin && <Btn style={s.half} onPress={changePin}>Change PIN</Btn>}
+        {backend.signOut && <Btn style={s.half} onPress={() => backend.signOut!()}>{backend.sample ? 'Go to sign in' : 'Sign out'}</Btn>}
       </View>
+      <Check first choice checked={reads} title="Google may read my photos and recordings" detail={reads ? 'Turn it off, and you type everything yourself' : 'Off. The app asks you again when you use them'}
+        onChange={() => { allowReader(!reads); setReads(!reads) }} />
+      <PageLinks />
+      {!backend.sample && <DeleteAccount alone={backend.role === 'admin' && !!members && !members.some((m) => m.role === 'admin' && m.email !== backend.email)} />}
     </Sheet>
   )
 }

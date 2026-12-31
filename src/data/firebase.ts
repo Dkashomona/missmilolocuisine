@@ -1,13 +1,14 @@
 import { initializeApp } from 'firebase/app'
 import {
-  connectAuthEmulator, createUserWithEmailAndPassword, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
+  connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendEmailVerification, sendPasswordResetEmail,
   signInWithEmailAndPassword, signOut, updateProfile, type User,
 } from 'firebase/auth'
 import { collection, connectFirestoreEmulator, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
 import { connectStorageEmulator, deleteObject, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage'
 import { localEmail, settings } from '../config'
-import { google, startAuth, startDb } from '../platform/firebase-start'
+import { clearPin } from '../pin-store'
+import { google, googleAgain, startAuth, startDb } from '../platform/firebase-start'
 import type { CollectionName, Collections } from '../types'
 import type { Answer, Question } from '../smart'
 import type { Backend, Member, Person, Role, Team } from './backend'
@@ -38,6 +39,23 @@ export async function createAccount(name: string, email: string, password: strin
 }
 
 const emailOf = (user: User) => (user.email ?? '').toLowerCase()
+
+export const hasPassword = () => !!auth.currentUser?.providerData.some((p) => p.providerId === 'password')
+
+/** Deletes the sign-in and everything kept about the person. The numbers belong to the business and stay. */
+export async function deleteAccount(password: string) {
+  const user = auth.currentUser!
+  const email = emailOf(user)
+  // Firebase only deletes an account right after its owner signed in again.
+  if (hasPassword()) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, password))
+  else await googleAgain(user, localEmail)
+  if (user.emailVerified) {
+    await user.getIdToken(true)
+    await writeBatch(db).delete(doc(db, 'members', email)).delete(doc(db, 'requests', email)).commit()
+  }
+  await deleteUser(user)
+  clearPin(email)
+}
 
 /** Asks the admin to let the signed-in person in. */
 export function askToJoin() {

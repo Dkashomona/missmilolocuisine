@@ -71,7 +71,7 @@ function useToday() {
   return today
 }
 
-export function App({ backend, changePin }: { backend: Backend; changePin: () => void }) {
+export function App({ backend, changePin }: { backend: Backend; /** Left out when there is no PIN, with sample numbers. */ changePin?: () => void }) {
   const today = useToday()
   const laptop = useLaptop()
   const [rows, setRows] = useState<Partial<Rows>>({})
@@ -288,7 +288,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
           <Btn onPress={() => scan('library')}>Upload a photo</Btn>
         </Sheet>
       )}
-      {sheet?.kind === 'account' && <AccountSheet backend={backend} changePin={() => { setSheet(undefined); changePin() }} team={team} say={say} onClose={() => setSheet(undefined)} />}
+      {sheet?.kind === 'account' && <AccountSheet backend={backend} changePin={changePin && (() => { setSheet(undefined); changePin() })} team={team} say={say} onClose={() => setSheet(undefined)} />}
       {sheet?.kind === 'job' && (
         <JobForm ctx={ctx} job={sheet.job} date={sheet.date} onClose={() => setSheet(undefined)} onDelete={removeJob}
           onSave={(j) => { save('jobs', j); setSheet(undefined); setTab('Catering'); setJobId(j.id) }} />

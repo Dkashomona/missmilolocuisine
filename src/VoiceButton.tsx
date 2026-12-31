@@ -1,6 +1,7 @@
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
+import { readerAllowed, useReaderQuestion } from './consent'
 import { color, Drawing, IconBtn, T } from './ui'
 
 const LONGEST = 60
@@ -12,6 +13,7 @@ export function VoiceButton({ title = 'Or say it', hint = 'Hold and speak, like 
   /** Another button next to the microphone. It steps aside while recording. */
   beside?: ReactNode; disabled?: boolean; onStart?: () => void; onDone: (uri: string) => void; onProblem: (text: string) => void
 }) {
+  const { allowed, question } = useReaderQuestion()
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const [on, setOn] = useState(false)
   const [seconds, setSeconds] = useState(0)
@@ -30,6 +32,8 @@ export function VoiceButton({ title = 'Or say it', hint = 'Hold and speak, like 
 
   const start = async () => {
     if (state.current !== 'off') return
+    // After a yes, the next press records.
+    if (!readerAllowed()) { await allowed(); return }
     state.current = 'starting'
     pressed.current = Date.now()
     onStart?.()
@@ -104,6 +108,7 @@ export function VoiceButton({ title = 'Or say it', hint = 'Hold and speak, like 
         style={{ width: on ? 64 : 56, height: on ? 64 : 56, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: color.main, opacity: disabled ? 0.45 : 1 }}>
         <Drawing icon={on ? 'send' : 'mic'} ink={color.onMain} size={26} />
       </Pressable>
+      {question}
     </View>
   )
 }

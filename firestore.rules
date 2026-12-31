@@ -25,7 +25,8 @@ service cloud.firestore {
     match /members/{email} {
       allow get: if isMe(email);
       allow read: if isAdmin();
-      allow delete: if isAdmin() && !isMe(email);
+      // Everyone can delete their own account. The app keeps the only admin from doing it by mistake.
+      allow delete: if isAdmin() || isMe(email);
       allow create, update: if isAdmin() && !isMe(email)
         && email == email.lower()
         && request.resource.data.keys().hasOnly(['name', 'role'])
@@ -34,7 +35,8 @@ service cloud.firestore {
     }
     match /requests/{email} {
       allow get: if isMe(email);
-      allow read, delete: if isAdmin();
+      allow read: if isAdmin();
+      allow delete: if isAdmin() || isMe(email);
       allow create: if isMe(email) && !isMember()
         && request.resource.data.keys().hasOnly(['name', 'at'])
         && request.resource.data.name is string

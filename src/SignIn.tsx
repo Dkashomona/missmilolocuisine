@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Platform } from 'react-native'
+import { PageLinks } from './links'
 import { Btn, Field, LinkBtn, T } from './ui'
 
 const MESSAGES: Record<string, string> = {
@@ -21,7 +22,7 @@ type Mode = 'in' | 'new' | 'reset'
 const TITLES = { in: 'Sign in', new: 'Create your account', reset: 'Reset your password' }
 const BUTTONS = { in: 'Sign in', new: 'Create account', reset: 'Send me a link' }
 
-export function SignIn() {
+export function SignIn({ onTry }: { onTry: () => void }) {
   const [mode, setMode] = useState<Mode>('in')
   const [f, setF] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
@@ -86,6 +87,8 @@ export function SignIn() {
       {mode === 'in' && Platform.OS !== 'web' && (
         <T small tone="muted" center>Used Google on the website? Tap "Forgot password" once to make a password for this email.</T>
       )}
+      {mode === 'in' && <LinkBtn onPress={onTry}>Look around with sample numbers</LinkBtn>}
+      <PageLinks />
     </>
   )
 }
