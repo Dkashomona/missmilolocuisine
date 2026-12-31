@@ -5,8 +5,8 @@ import type { Ctx } from '../App'
 import { addDays, niceDay, niceTime, PERIODS, periodRange, type Period } from '../dates'
 import { dollars } from '../money'
 import { between, dueReminders, inside, salesByMethod, spendingBy, totals } from '../reports'
-import { newestCheck } from '../bank'
-import type { Check as MoneyCount, Entry } from '../types'
+import { moneyNow } from '../bank'
+import type { Entry, Place } from '../types'
 import { Bars, Btn, Check, color, Columns, Drawing, Fold, Open, PAGE, Pill, Ring, Row, s, Segments, T, Two, useLaptop } from '../ui'
 import { VoiceButton } from '../VoiceButton'
 
@@ -29,7 +29,7 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 3)
 
-  const [count] = [...rows.checks].sort(newestCheck)
+  const other = rows.moves.reduce((n, m) => n + (m.dir === 'in' && inside(m, range) ? m.amount : 0), 0)
   const { width } = useWindowDimensions()
   const big = dollars(Math.abs(all.gain))
   return (
@@ -47,7 +47,7 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
       <Segments label="Period" options={PERIODS} value={period} onPick={setPeriod} />
       <LinearGradient colors={['#2b5566f0', '#142a3af0']} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }}
         style={{ borderWidth: 1.5, borderColor: color.glow, borderRadius: 16, boxShadow: '0 0 22px #7ff0dc4d', padding: 18, gap: 16 }}>
-        {admin && <Holding count={count} today={today} onPress={openBank} />}
+        {admin && <Holding money={moneyNow(rows.entries, rows.moves, rows.checks, today)} today={today} onPress={() => openBank(true)} />}
         <View style={s.between}>
           <View style={{ flex: 1 }}>
             <T tone="muted">{all.gain < 0 ? 'Loss' : 'Gain'} {WORDS[period]}</T>
@@ -55,6 +55,7 @@ export function Home({ rows, today, admin, save, openEntry, openList, openBank, 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 4, marginTop: 10 }}>
               <Part name="Sold" dot={color.good} value={dollars(all.sold)} onPress={() => show('Sold', (e) => e.kind === 'sale')} />
               <Part name="Spent" dot={color.spent} value={dollars(all.spent)} onPress={() => show('Spent', (e) => e.kind === 'expense')} />
+              {other > 0 && <Part name="Other money" dot={color.gold} value={dollars(other)} onPress={() => openBank()} />}
               {all.tax > 0 && <Part name="Tax" dot={color.muted} value={dollars(all.tax)} onPress={() => show('Sales with tax', (e) => !!e.tax)} />}
             </View>
           </View>
@@ -110,27 +111,34 @@ const Scan = ({ onPress }: { onPress: () => void }) => (
   </Pressable>
 )
 
-/** The most important numbers: what the last money count found. Only the admin sees them. */
-const Holding = ({ count, today, onPress }: { count?: MoneyCount; today: string; onPress: () => void }) => {
+/** The most important numbers: the last money count, and what was typed in for the days after it. Only the admin sees them. */
+const Holding = ({ money: { count, now, changed }, today, onPress }: { money: ReturnType<typeof moneyNow>; today: string; onPress: () => void }) => {
   const laptop = useLaptop()
   const { width } = useWindowDimensions()
-  const longest = Math.max(...[count?.bank, count?.cash].map((n) => dollars(n ?? 0).length))
+  // An amount below zero only says that money was never counted, so it is not shown.
+  const known = (p: Place) => (now[p] > 0 || (now[p] === 0 && count) ? dollars(now[p]) : '–')
+  const places = ([['bank', 'In the bank'], ['cash', 'Cash'], ['cashApp', 'Cash App'], ['venmo', 'Venmo'], ['waiting', 'DoorDash, Square']] as const).filter(([p], i) => i < 2 || now[p] > 0)
+  const longest = Math.max(...places.map(([p]) => known(p).length))
   // Half of the card, so the whole amount always shows.
   const size = Math.min(28, ((laptop ? (Math.min(width, PAGE) - 48) / 2 : Math.min(width, 720)) - 116) / 2 / longest / 0.62)
+  const some = count || places.some(([p]) => now[p] > 0)
+  const rows = places.flatMap((_, i) => (i % 2 ? [] : [places.slice(i, i + 2)]))
   return (
-    <Open label={count ? `In the bank ${dollars(count.bank)}, cash ${dollars(count.cash)}` : 'Type what is in the bank and in cash'} onPress={onPress}
+    <Open label={some ? places.map(([p, name]) => `${name} ${known(p)}`).join(', ') : 'Type what is in the bank and in cash'} onPress={onPress}
       style={{ borderWidth: 2, borderColor: color.gold, borderRadius: 14, backgroundColor: '#0a1a22cc', boxShadow: '0 0 24px #f0c465a6', padding: 14, gap: 6 }}>
-      <Two>
-        {([['In the bank', count?.bank], ['Cash', count?.cash]] as const).map(([name, n]) => (
-          <View key={name} style={s.half}>
-            <T bold style={{ color: color.gold }}>{name}</T>
-            <T num style={{ fontSize: size, lineHeight: 36, fontWeight: '800', color: '#fff3cf', textShadowColor: '#f0c465cc', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } }}>
-              {n === undefined ? '–' : dollars(n)}
-            </T>
-          </View>
-        ))}
-      </Two>
-      <T small tone="muted">{count ? `Counted ${lower(niceDay(count.date, today))}` : 'Type your bank and cash here'}<T small tone="main"> ›</T></T>
+      {rows.map((row) => (
+        <Two key={row[0][0]}>
+          {row.map(([p, name]) => (
+            <View key={p} style={s.half}>
+              <T bold style={{ color: color.gold }}>{name}</T>
+              <T num style={{ fontSize: size, lineHeight: 36, fontWeight: '800', color: '#fff3cf', textShadowColor: '#f0c465cc', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } }}>{known(p)}</T>
+            </View>
+          ))}
+        </Two>
+      ))}
+      <T small tone="muted">
+        {count ? `Counted ${lower(niceDay(count.date, today))}${changed ? ', with what was typed in since' : ''}` : some ? 'From what was typed in. Count your bank and cash here' : 'Type your bank and cash here'}<T small tone="main"> ›</T>
+      </T>
     </Open>
   )
 }

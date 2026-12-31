@@ -51,7 +51,8 @@ export interface Ctx {
   openList: (list: ListOf) => void
   openJob: (job?: Job, date?: string) => void
   /** Goes to the bank check. */
-  openBank: () => void
+  /** Opens the bank check. `count` also starts the first money count, when there is none. */
+  openBank: (count?: boolean) => void
   goJob: (id: string) => void
 }
 
@@ -79,7 +80,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
   const [jobId, setJobId] = useState<string>()
   const [team, setTeam] = useState<TeamList>()
   const [sheet, setSheet] = useState<SheetState>()
-  const [bank, setBank] = useState(false)
+  const [bank, setBank] = useState<'see' | 'count'>()
   const [list, setList] = useState<ListOf>()
   const [search, setSearch] = useState<string>()
   const [voice, setVoice] = useState(false)
@@ -176,7 +177,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
     },
     openList: setList,
     openJob: (job, date) => setSheet({ kind: 'job', job, date }),
-    openBank: () => { setBank(true); setTab('Reports') },
+    openBank: (count) => { setBank(count ? 'count' : 'see'); setTab('Reports') },
     goJob: (id) => { setTab('Catering'); setJobId(id) },
   }
 
@@ -253,7 +254,7 @@ export function App({ backend, changePin }: { backend: Backend; changePin: () =>
       <View role="navigation" accessibilityLabel="Sections" style={{ backgroundColor: '#132c38', borderTopWidth: 1, borderTopColor: color.border, paddingBottom: safe.bottom }}>
         <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row' }}>
           {TABS.map((t) => (
-            <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined); setBank(false) }}
+            <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined); setBank(undefined) }}
               style={{ flex: 1, minHeight: 54, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: t === tab ? color.main : 'transparent' }}>
               <T small bold numberOfLines={1} tone={t === tab ? 'main' : 'muted'}>{t}</T>
             </Pressable>

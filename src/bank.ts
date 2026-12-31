@@ -1,8 +1,23 @@
 import { totals, type Totals } from './reports'
-import { PLACES, type Check, type Entry, type Move, type Place } from './types'
+import { PLACES, type Check, type Entry, type Method, type Move, type Place } from './types'
 
 export const checkTotal = (c: Check) => (Object.keys(PLACES) as Place[]).reduce((sum, p) => sum + c[p], 0)
 export const newestCheck = (a: Check, b: Check) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt
+
+/** Where money lands or leaves for each way to pay. */
+const PLACE_OF: Record<Method, Place> = { Card: 'bank', Cash: 'cash', 'Cash App': 'cashApp', Venmo: 'venmo', DoorDash: 'waiting', Square: 'waiting' }
+
+/** What should be in each place now: the newest count, and everything typed in for the days after it. Without a count it starts at $0. */
+export function moneyNow(entries: Entry[], moves: Move[], checks: Check[], today: string) {
+  const [count] = [...checks].sort(newestCheck)
+  const after = (x: { date: string }) => x.date <= today && (!count || x.date > count.date)
+  const now = Object.fromEntries((Object.keys(PLACES) as Place[]).map((p) => [p, count?.[p] ?? 0])) as Record<Place, number>
+  const sold = entries.filter(after)
+  const moved = moves.filter(after)
+  for (const e of sold) now[PLACE_OF[e.method]] += e.kind === 'sale' ? e.amount : -e.amount
+  for (const m of moved) now[m.place ?? (m.reason === 'App fees' ? 'waiting' : 'bank')] += m.dir === 'in' ? m.amount : -m.amount
+  return { count, now, changed: sold.length + moved.length > 0 }
+}
 
 export interface Comparison {
   latest: Check

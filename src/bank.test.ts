@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareMoney } from './bank'
+import { compareMoney, moneyNow } from './bank'
 import { lastUnits, unitName, unitRange } from './dates'
 import { coverText, emailLink, packagePrice, whatsappLink } from './messages'
 import type { Check, Entry, Job, Move } from './types'
@@ -34,6 +34,15 @@ describe('bank check', () => {
   it('can start from a later count', () => {
     const c = compareMoney(entries, [], [...checks, check('mid', '2026-12-22', 100000)], 'mid')!
     expect([c.made.gain, c.missing]).toEqual([0, -15000])
+  })
+  it('says where the money is now', () => {
+    const gift = move({ dir: 'in', amount: 15000, reason: 'Gift', place: 'venmo', date: '2026-12-27' })
+    // Without a count, only what was typed in is known.
+    expect(moneyNow([], [gift], [], '2026-12-27')).toMatchObject({ changed: true, now: { bank: 0, cash: 0, venmo: 15000 } })
+    const spent = entry({ kind: 'expense', method: 'Card', amount: 1000, date: '2026-12-27' })
+    expect(moneyNow([...entries, spent], [gift, move({ date: '2026-12-27' })], checks, '2026-12-27').now).toEqual({ bank: 109000, cash: 12777, cashApp: 0, venmo: 15000, waiting: -500 })
+    // What is in the count already, and what is still to come, is left out.
+    expect(moneyNow(entries, [move({ dir: 'in' })], checks, '2026-12-26')).toMatchObject({ changed: false, now: { bank: 110000, cash: 5000 } })
   })
   it('starts again from a cleared count', () => {
     const cleared = [{ ...checks[0], fresh: true }, checks[1]]
