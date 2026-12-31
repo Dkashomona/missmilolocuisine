@@ -12,6 +12,7 @@ const microphone = 'Say what you sold or spent, like "45 dollars at Walmart for 
 const config: ExpoConfig = {
   name: 'Miss Milolo',
   slug: 'missmilolocuisine',
+  owner: 'dkashomona',
   scheme: 'missmilolo',
   version: '1.0.0',
   orientation: 'portrait',
@@ -49,6 +50,8 @@ const config: ExpoConfig = {
     ['expo-audio', { microphonePermission: microphone }],
   ],
   extra: {
+    // Not a secret: it only says which project on expo.dev builds the app.
+    eas: { projectId: '47cbd293-32ee-49ea-9c73-050bcdf59c37' },
     localEmail: env.LOCAL_EMAIL,
     firebase: sample ? undefined : {
       apiKey: env.VITE_FIREBASE_API_KEY,
