@@ -126,7 +126,7 @@ function Keypad({ title, note, onDone, children }: {
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }} accessible accessibilityLabel={`${pin.length} of ${LENGTH} digits typed`}>
         {Array.from({ length: LENGTH }, (_, i) => (
-          <View key={i} style={{ flex: 1, height: 48, borderRadius: 12, backgroundColor: '#08080b', borderWidth: 2, borderColor: i === pin.length ? color.main : '#ffffff1f', alignItems: 'center', justifyContent: 'center' }}>
+          <View key={i} style={{ flex: 1, height: 48, borderRadius: 12, backgroundColor: color.dark, borderWidth: 2, borderColor: i === pin.length ? color.main : color.edge, alignItems: 'center', justifyContent: 'center' }}>
             {i < pin.length && <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color.text }} />}
           </View>
         ))}

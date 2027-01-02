@@ -33,7 +33,7 @@ export function SideMoney({ side, ctx, split }: { side: Side; ctx: Ctx; split?: 
         ]} />
         <Two>
           <Btn main style={s.half} onPress={() => ctx.openEntry({ kind: 'sale', side })}>{words.add}</Btn>
-          <Btn main style={s.half} onPress={() => ctx.openEntry({ kind: 'expense', side })}>Add expense</Btn>
+          <Btn style={s.half} onPress={() => ctx.openEntry({ kind: 'expense', side })}>Add expense</Btn>
         </Two>
       </Card>
     </>

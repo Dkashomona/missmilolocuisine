@@ -70,7 +70,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
         ]} />
         <Two>
           <Btn main style={s.half} onPress={() => openEntry({ kind: 'sale', side: 'catering', jobId: job.id })}>Add payment</Btn>
-          <Btn main style={s.half} onPress={() => openEntry({ kind: 'expense', side: 'catering', jobId: job.id })}>Add expense</Btn>
+          <Btn style={s.half} onPress={() => openEntry({ kind: 'expense', side: 'catering', jobId: job.id })}>Add expense</Btn>
         </Two>
         {entries.length > 0 && <View><EntryList entries={entries} {...ctx} /></View>}
       </Card>
@@ -85,7 +85,7 @@ export function JobPage({ job, onBack, ...ctx }: Ctx & { job: Job; onBack: () =>
       </Card>
       </>} right={<>
       <Fold title="Event">
-        <Facts rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
+        <Facts wide rows={facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))} />
       </Fold>
       <Fold title="What they asked for" note={job.packageName}>{job.includes ? itemsOf(job.includes).map((x, i) => <T key={i}>• {x}</T>) : <T tone="muted">Nothing written yet.</T>}</Fold>
       {!!job.fees?.length && <Fold title="Extra items and fees"><Facts rows={job.fees.map((l) => ({ name: l.name, value: l.amount ? dollars(l.amount) : 'Included' }))} /></Fold>}

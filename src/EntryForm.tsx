@@ -290,7 +290,7 @@ export function EntryForm({ ctx, backend, draft, onClose, onSave, onDelete, onSe
     const before = others.filter((e) => e.kind === 'expense' && same(e.category ?? 'Other', what) && e.date.slice(0, 7) === date.slice(0, 7)).reduce((n, e) => n + e.amount, 0)
     const fresh = ![...whats, ...used].some((w) => same(w, what))
     return (
-      <View style={[s.box, { borderColor: color.border }]}>
+      <View style={[s.box, { borderColor: color.line }]}>
         <View style={s.between}>
           <T bold style={{ flex: 1 }}>{what} in {month}</T>
           <T num tone="main" style={{ fontSize: 20, lineHeight: 26 }}>{dollars(before + cents)}</T>

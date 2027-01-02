@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { fromDay, niceTime, toDay } from './dates'
 import { MonthGrid } from './MonthGrid'
-import { Btn, color, inputLook, Labeled, s, Sheet, T, Two } from './ui'
+import { Btn, color, Drawing, inputLook, Labeled, s, Sheet, T, Two } from './ui'
 
 interface Props { id: string; label: string; value: string; onChange: (v: string) => void }
 
 const Closed = ({ id, label, shown, onPress }: { id: string; label: string; shown: string; onPress: () => void }) => (
   <Pressable id={id} accessibilityRole="button" accessibilityLabel={`${label}, ${shown || 'not set'}`} onPress={onPress} style={[inputLook, s.between]}>
-    <T numberOfLines={1} style={{ flex: 1, color: shown ? color.text : color.faint }}>{shown || 'Pick'}</T><T tone="main">▾</T>
+    <T numberOfLines={1} style={{ flex: 1, color: shown ? color.text : color.faint }}>{shown || 'Pick'}</T><Drawing icon="down" ink={color.muted} />
   </Pressable>
 )
 
@@ -43,7 +43,7 @@ function DaySheet({ label, value, mark, onPick, onClose }: {
             <Pressable accessibilityRole="button" accessibilityLabel={note ? `${name}, ${note}` : name} accessibilityState={{ selected: picked }} aria-pressed={picked} onPress={() => onPick(day)}
               style={({ pressed }) => ({
                 height: 48, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1,
-                backgroundColor: picked ? color.main : color.dark, borderColor: picked ? color.main : day === today ? color.glow : 'transparent',
+                backgroundColor: picked ? color.main : color.dark, borderColor: picked ? color.main : day === today ? color.main : 'transparent',
               })}>
               <T bold style={{ color: picked ? color.onMain : color.text, lineHeight: 20 }}>{Number(day.slice(8))}</T>
               {note && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: picked ? color.onMain : color.main }} />}

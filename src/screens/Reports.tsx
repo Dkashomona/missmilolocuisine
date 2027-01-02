@@ -7,7 +7,7 @@ import { dollars } from '../money'
 import { canShare, saveFile, shareFile } from '../platform/share-file'
 import { between, inside, salesByMethod, spendingBy, totals, type Totals } from '../reports'
 import type { Entry } from '../types'
-import { Bars, Btn, Card, Columns, Facts, Fold, Head, Row, Segments, T } from '../ui'
+import { Bars, Btn, Card, color, Columns, Facts, Fold, Head, Row, Segments, T } from '../ui'
 import { Bank } from './Bank'
 import { Items } from './Items'
 
@@ -58,8 +58,9 @@ function Evolution({ rows, today, openList }: Ctx) {
   return (
     <>
       <T h1>Reports</T>
-      <Segments label="Show" options={SIDES} value={side} onPick={setSide} />
-      <Segments label="By" small options={UNITS} value={unit} onPick={(u) => { setUnit(u); setBack(0); setPicked(undefined) }} />
+      <Columns
+        left={<Segments label="Show" options={SIDES} value={side} onPick={setSide} />}
+        right={<Segments label="By" small options={UNITS} value={unit} onPick={(u) => { setUnit(u); setBack(0); setPicked(undefined) }} />} />
       <Columns left={<>
       <Card>
         <Head>
@@ -139,12 +140,12 @@ function Chart({ units, unit, at, onPick }: { units: ({ range: [string, string] 
         {[top, top / 2, 0].map((n, i) => <T key={n} small tone="muted" style={{ fontSize: 12, lineHeight: 14, textAlign: 'right', marginTop: i ? 0 : -7, marginBottom: i === 2 ? -7 : 0 }}>{tick(n)}</T>)}
       </View>
       <View style={{ flex: 1, marginTop: 4 }}>
-        {[0, 0.5, 1].map((n) => <View key={n} style={{ position: 'absolute', left: 0, right: 0, top: HEIGHT * n, height: 1, backgroundColor: '#ffffff1f' }} />)}
+        {[0, 0.5, 1].map((n) => <View key={n} style={{ position: 'absolute', left: 0, right: 0, top: HEIGHT * n, height: 1, backgroundColor: color.line }} />)}
         <View style={{ flexDirection: 'row' }}>
           {units.map((u, i) => (
             <Pressable key={u.range[0]} accessibilityRole="button" accessibilityState={{ selected: i === at }} aria-pressed={i === at}
               accessibilityLabel={`${unitName(unit, u.range)}: sold ${dollars(u.sold)}, spent ${dollars(u.spent)}`} onPress={() => onPick(u.range[0])}
-              style={(state) => ({ flex: 1, borderRadius: 6, backgroundColor: i === at ? '#ffffff14' : (state as { hovered?: boolean }).hovered ? '#ffffff0a' : undefined })}>
+              style={(state) => ({ flex: 1, borderRadius: 6, backgroundColor: i === at ? color.picked : (state as { hovered?: boolean }).hovered ? color.soft : undefined })}>
               <View style={{ height: HEIGHT, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2, paddingHorizontal: 1 }}>
                 {[[u.sold, SOLD], [u.spent, SPENT]].map(([n, fill]) => (
                   <View key={fill} style={{ flex: 1, maxWidth: 20, height: tall(n as number), backgroundColor: fill as string, borderTopLeftRadius: 4, borderTopRightRadius: 4 }} />
