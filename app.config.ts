@@ -18,7 +18,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
-  backgroundColor: '#0f2029',
+  backgroundColor: '#0d1a21',
   ios: {
     bundleIdentifier: 'org.missmilolo.money',
     // On an iPad it opens as a phone app.

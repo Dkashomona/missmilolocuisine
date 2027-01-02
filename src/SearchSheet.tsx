@@ -4,7 +4,7 @@ import type { Ctx } from './App'
 import { niceDay } from './dates'
 import { dollars, moneyInput } from './money'
 import { EntryList } from './screens/EntryList'
-import { Field, Row, Sheet, T, Working } from './ui'
+import { Field, Go, Row, Sheet, T, Working } from './ui'
 
 const MOST = 30
 const flat = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
@@ -37,7 +37,7 @@ export function SearchSheet({ ctx, text, onText, onClose }: { ctx: Ctx; text: st
       )}
       {stores.length > 0 && (
         <View><T h2>Stores</T>
-          {stores.slice(0, MOST).map((x, i) => <Row key={x.id} first={!i} title={x.name} detail={x.place} right={<T tone="main">›</T>} onPress={() => openList({ title: x.name, pick: (e) => e.storeId === x.id && e.kind === 'expense', empty: 'No purchases yet.' })} />)}
+          {stores.slice(0, MOST).map((x, i) => <Row key={x.id} first={!i} title={x.name} detail={x.place} right={<Go />} onPress={() => openList({ title: x.name, pick: (e) => e.storeId === x.id && e.kind === 'expense', empty: 'No purchases yet.' })} />)}
         </View>
       )}
       {entries.length > 0 && (

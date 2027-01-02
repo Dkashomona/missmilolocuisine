@@ -20,10 +20,11 @@ import { Reports } from './screens/Reports'
 import { Stores } from './screens/Stores'
 import { Truck } from './screens/Truck'
 import type { CollectionName, Collections, Entry, Job } from './types'
-import { Aurora, Btn, color, Glass, Hourglass, IconBtn, Logo, Notice, PAGE, Sheet, T, useLaptop, Working } from './ui'
+import { Btn, color, Drawing, Glass, Hourglass, IconBtn, Logo, Notice, PAGE, Sheet, T, useLaptop, Working, type Icon } from './ui'
 
 const TABS = ['Home', 'Catering', 'Truck', 'Stores', 'Reports'] as const
 type Tab = (typeof TABS)[number]
+const TAB_ICON: Record<Tab, Icon> = { Home: 'home', Catering: 'dish', Truck: 'truck', Stores: 'store', Reports: 'chart' }
 /** What the hourglass says while something is saved. */
 const SAVING: Record<Exclude<CollectionName, 'entries'>, string> = {
   stores: 'Saving the store…', jobs: 'Saving the job…', packages: 'Saving the package…', business: 'Saving your details…',
@@ -197,7 +198,7 @@ export function App({ backend, changePin }: { backend: Backend; /** Left out whe
   const notice = toast && (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'box-none', alignItems: 'center', justifyContent: toast.busy ? 'center' : 'flex-end', paddingHorizontal: 16, paddingBottom: 72 + safe.bottom }}>
       {toast.busy ? (
-        <View role="status" aria-live="polite" style={{ alignItems: 'center', gap: 14, paddingVertical: 22, paddingHorizontal: 28, borderRadius: 18, borderWidth: 1, borderColor: color.border, backgroundColor: '#132b37f7', boxShadow: '0 18px 50px #000000a6', pointerEvents: 'none' }}>
+        <View role="status" aria-live="polite" style={{ alignItems: 'center', gap: 14, paddingVertical: 22, paddingHorizontal: 28, borderRadius: 18, borderWidth: 1, borderColor: color.edge, backgroundColor: color.sheet, boxShadow: `0 18px 50px ${color.shade}`, pointerEvents: 'none' }}>
           <Hourglass size={52} />
           <T bold center>{toast.text}</T>
         </View>
@@ -214,19 +215,37 @@ export function App({ backend, changePin }: { backend: Backend; /** Left out whe
     </View>
   )
 
+  /** At the bottom on a phone, in the bar at the top on a laptop. */
+  const tabs = (
+    <View role="navigation" accessibilityLabel="Sections" style={laptop ? { flexDirection: 'row', gap: 4 } : { backgroundColor: color.bar, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: safe.bottom }}>
+      <View style={{ width: laptop ? undefined : '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row', gap: laptop ? 4 : 0 }}>
+        {TABS.map((t) => (
+          <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined); setBank(undefined) }}
+            style={laptop
+              ? { minHeight: 44, flexDirection: 'row', gap: 8, paddingHorizontal: 14, borderRadius: 12, alignItems: 'center', backgroundColor: t === tab ? color.mainSoft : undefined }
+              : { flex: 1, minHeight: 60, minWidth: 0, gap: 3, alignItems: 'center', justifyContent: 'center' }}>
+            <Drawing icon={TAB_ICON[t]} ink={t === tab ? color.main : color.muted} size={laptop ? 19 : 22} />
+            <T small bold numberOfLines={1} tone={t === tab ? 'main' : 'muted'} style={!laptop && { fontSize: 12, lineHeight: 16 }}>{t}</T>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  )
+
   return (
     <Notice.Provider value={notice}>
-    <Aurora dim>
-      <View style={{ backgroundColor: color.card, borderBottomWidth: 1, borderBottomColor: color.border, paddingTop: 8 + safe.top, paddingBottom: 8, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <View style={{ backgroundColor: color.bar, borderBottomWidth: 1, borderBottomColor: color.line, paddingTop: 8 + safe.top, paddingBottom: 8, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Logo />
+        {laptop && tabs}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <IconBtn icon="search" label="Search" onPress={() => setSearch('')} />
         <Pressable accessibilityRole="button" accessibilityLabel={asking ? `Account, ${asking} waiting to join` : 'Account'} onPress={() => setSheet({ kind: 'account' })}
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.main, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: color.onMain, fontWeight: '800', fontSize: 17 }}>{backend.name.charAt(0).toUpperCase()}</Text>
           {asking > 0 && (
-            <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#c62828', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{asking}</Text>
+            <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: color.badge, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: color.white, fontWeight: '700', fontSize: 12 }}>{asking}</Text>
             </View>
           )}
         </Pressable>
@@ -251,16 +270,7 @@ export function App({ backend, changePin }: { backend: Backend; /** Left out whe
           {tab === 'Reports' && <Reports {...ctx} bank={bank} />}
         </View>
       </ScrollView>
-      <View role="navigation" accessibilityLabel="Sections" style={{ backgroundColor: '#132c38', borderTopWidth: 1, borderTopColor: color.border, paddingBottom: safe.bottom }}>
-        <View style={{ width: '100%', maxWidth: 720, alignSelf: 'center', flexDirection: 'row' }}>
-          {TABS.map((t) => (
-            <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === tab }} aria-current={t === tab ? 'page' : undefined} onPress={() => { setTab(t); setJobId(undefined); setBank(undefined) }}
-              style={{ flex: 1, minHeight: 54, minWidth: 0, alignItems: 'center', justifyContent: 'center', borderTopWidth: 3, borderTopColor: t === tab ? color.main : 'transparent' }}>
-              <T small bold numberOfLines={1} tone={t === tab ? 'main' : 'muted'}>{t}</T>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+      {!laptop && tabs}
       {/* It steps aside for the entry form, and is there again after. */}
       {search !== undefined && !sheet && !list && <SearchSheet ctx={ctx} text={search} onText={setSearch} onClose={() => setSearch(undefined)} />}
       {list && !sheet && <ListSheet ctx={ctx} list={list} onClose={() => setList(undefined)} />}
@@ -294,7 +304,7 @@ export function App({ backend, changePin }: { backend: Backend; /** Left out whe
           onSave={(j) => { save('jobs', j); setSheet(undefined); setTab('Catering'); setJobId(j.id) }} />
       )}
       {!covered && notice}
-    </Aurora>
+    </View>
     </Notice.Provider>
   )
 }

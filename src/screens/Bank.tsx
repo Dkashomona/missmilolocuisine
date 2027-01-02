@@ -7,7 +7,7 @@ import { fromDay, niceDay } from '../dates'
 import { dollars } from '../money'
 import { salesByMethod } from '../reports'
 import { PLACES, type Check, type Entry, type Move, type Place } from '../types'
-import { Btn, Card, Columns, Fold, Head, LineTools, LinkBtn, Open, Row, s, Select, Sheet, T, Two } from '../ui'
+import { Btn, Card, Columns, Fold, Go, Head, LineTools, LinkBtn, Open, Row, s, Select, Sheet, T, Two } from '../ui'
 
 const day = (d: string) => fromDay(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const signed = (n: number) => `${n < 0 ? '−' : '+'}${dollars(Math.abs(n))}`
@@ -93,7 +93,7 @@ export function Bank({ rows, today, save, drop, openList, start }: Ctx & { start
 
 const Sum = ({ name, value, bold, first, onPress }: { name: string; value: string; bold?: boolean; first?: boolean; onPress?: () => void }) => (
   <Open label={`${name}, ${value}`} onPress={onPress} style={[s.between, !first && s.above, { paddingTop: first ? 0 : 8 }]}>
-    <T bold={bold} style={{ flex: 1 }}>{name}{onPress && <T tone="main"> ›</T>}</T><T num style={!bold && { fontWeight: '500' }}>{value}</T>
+    <T bold={bold} style={{ flex: 1 }}>{name}{onPress && <Go />}</T><T num style={!bold && { fontWeight: '500' }}>{value}</T>
   </Open>
 )
 
@@ -125,7 +125,7 @@ function Result({ c, today, onMade, onCount, onClear, onBack }: { c: Comparison;
   )
 }
 const Fact = ({ name, value, onPress }: { name: string; value: string; onPress?: () => void }) => (
-  <Open label={`${name}, ${value}`} onPress={onPress} style={[s.half, { justifyContent: 'space-between' }]}><T small tone="muted">{name}{onPress && <T small tone="main"> ›</T>}</T><T num>{value}</T></Open>
+  <Open label={`${name}, ${value}`} onPress={onPress} style={[s.half, { justifyContent: 'space-between' }]}><T small tone="muted">{name}{onPress && <Go small />}</T><T num>{value}</T></Open>
 )
 
 /** The records cannot say who took money, so these are only places to look. */

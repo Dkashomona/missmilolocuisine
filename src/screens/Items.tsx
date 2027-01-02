@@ -5,7 +5,7 @@ import { addDays, niceDay } from '../dates'
 import { bought, EACH, howMuch, itemReport, itemsCsv, storeReport, tips, type Item, type StoreItems } from '../items'
 import { dollars } from '../money'
 import { canShare, saveFile, shareFile } from '../platform/share-file'
-import { Btn, Card, Columns, Facts, Field, Flat, Pill, Row, s, Segments, Sheet, T } from '../ui'
+import { Btn, Card, Columns, Facts, Field, Flat, Go, Pill, Row, s, Segments, Sheet, T } from '../ui'
 import { WordField } from '../WordField'
 
 const SPANS = { '30 days': 30, '90 days': 90, '1 year': 365, All: 0 } as const
@@ -56,7 +56,7 @@ export function Items(ctx: Ctx) {
   const row = (i: Item, n: number, press = () => setItem(i.key)) => {
     const newest = i.list[0]
     return (
-      <Row key={i.key} first={!n} title={i.name} onPress={press} right={<><T num>{dollars(i.spent)}</T><T small tone="main">›</T></>}
+      <Row key={i.key} first={!n} title={i.name} onPress={press} right={<><T num>{dollars(i.spent)}</T><Go small /></>}
         detail={[`${i.times === 1 ? 'Once' : `${i.times} times`}, last ${dollars(newest.amount)} at ${storeName(newest.storeId)}`, i.cheapest && `Lowest at ${storeName(i.cheapest.storeId)}, ${dollars(i.cheapest.price!)} ${EACH[i.unit]}`].filter(Boolean).join('\n')} />
     )
   }
@@ -96,7 +96,7 @@ export function Items(ctx: Ctx) {
           <Card>
             <View>
               {stores.map((x, i) => (
-                <Row key={x.storeId} first={!i} title={storeName(x.storeId)} onPress={() => setPlace(x.storeId)} right={<><T num>{dollars(x.spent)}</T><T small tone="main">›</T></>}
+                <Row key={x.storeId} first={!i} title={storeName(x.storeId)} onPress={() => setPlace(x.storeId)} right={<><T num>{dollars(x.spent)}</T><Go small /></>}
                   detail={`${x.visits === 1 ? '1 purchase' : `${x.visits} purchases`} · ${Math.round((x.spent / spent) * 100)}% of the money${x.items.length ? `\nMost on ${x.items.slice(0, 3).map((y) => y.name).join(', ')}` : ''}`} />
               ))}
             </View>

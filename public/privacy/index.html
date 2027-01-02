@@ -4,21 +4,23 @@
     <meta charset="utf-8" />
     <title>Privacy | Miss Milolo</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f2029" />
+    <meta name="theme-color" content="#0d1a21" />
     <style>
-      :root { color-scheme: dark; }
-      body { margin: 0; background: #0f2029; color: #fbf3dc; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      :root { color-scheme: dark; --bg: #0d1a21; --text: #fbf3dc; --muted: #b6cdd0; --prose: #e3e6d8; --main: #6fdccb; }
+      html, body { overflow-x: clip; }
+      h1, h2 { text-wrap: balance; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
       main { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
       header { display: flex; align-items: center; gap: 14px; }
       header img { width: 56px; height: 56px; border-radius: 12px; }
-      header p { margin: 0; color: #b6cdd0; }
-      header strong { display: block; font-size: 20px; color: #fbf3dc; }
+      header p { margin: 0; color: var(--muted); }
+      header strong { display: block; font-size: 20px; color: var(--text); }
       h1 { font-size: 30px; line-height: 1.2; margin: 32px 0 8px; }
       h2 { font-size: 20px; margin: 32px 0 4px; }
-      p, li { color: #e3e6d8; }
-      a { color: #6fdccb; }
-      a:focus-visible { outline: 3px solid #6fdccb; outline-offset: 2px; }
-      .day { color: #b6cdd0; margin: 0; }
+      p, li { color: var(--prose); }
+      a { color: var(--main); }
+      a:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+      .day { color: var(--muted); margin: 0; }
     </style>
   </head>
   <body>

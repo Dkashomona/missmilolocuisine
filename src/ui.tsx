@@ -10,15 +10,24 @@ import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg'
 /** Spelled as on the logo. */
 export const SLOGAN = 'Tolambaka kaka'
 
-/** The style of the Mistore sign-in: northern lights, glass cards and a raised keypad. Buttons are flat, and gold is only for the logo name and the money count. */
+/** Every colour of the app. The northern lights are only behind the sign-in and the PIN; inside, the background is plain so the numbers stand out.
+ * Teal is for what can be pressed or is picked, and gold is only for the logo name and the money count. */
 export const color = {
-  bg: '#0f2029',
-  card: '#132c38e8',
-  sheet: '#16313e',
+  bg: '#0d1a21',
+  bar: '#11222b',
+  card: '#152831',
+  sheet: '#152831',
+  foot: '#11222b',
+  picked: '#2b434e',
   text: '#fbf3dc',
   muted: '#b6cdd0',
   faint: '#7f9aa0',
-  border: '#7ff0dc40',
+  line: '#ffffff17',
+  edge: '#ffffff2b',
+  soft: '#ffffff12',
+  goldEdge: '#f0c46573',
+  dangerEdge: '#ff9d9466',
+  mainSoft: '#6fdccb26',
   glow: '#7ff0dc',
   main: '#6fdccb',
   onMain: '#04211d',
@@ -27,14 +36,20 @@ export const color = {
   danger: '#ff9d94',
   warn: '#ffb27d',
   good: '#7ff0b8',
-  dark: '#0a1a22',
+  dark: '#0a141a',
+  badge: '#c62828',
+  white: '#ffffff',
+  veil: '#040b0fcc',
+  shade: '#000000a6',
+  keyEdge: '#0a1419',
+  keyMainEdge: '#1c5f55',
 }
 const FONT = Platform.OS === 'web' ? 'system-ui, sans-serif' : undefined
-const KEY = ['#484852', '#2d2d36'] as const
+const KEY = ['#37505b', '#253a44'] as const
 const KEY_MAIN = ['#8ceadb', '#4bb9a8'] as const
 
 export const inputLook = {
-  color: color.text, backgroundColor: '#0c2029', borderColor: '#ffffff24', borderWidth: 1, borderRadius: 10,
+  color: color.text, backgroundColor: color.dark, borderColor: color.edge, borderWidth: 1, borderRadius: 10,
   minHeight: 48, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16,
 } as const
 
@@ -47,7 +62,7 @@ export function T({ tone, small, bold, h1, h2, num, center, style, ...rest }: Te
       { color: tone ? color[tone] : color.text, fontSize: small ? 14 : 16, lineHeight: small ? 20 : 23 },
       bold && { fontWeight: '700' },
       h2 && { fontSize: 17, fontWeight: '700' },
-      h1 && { fontSize: 24, lineHeight: 30, fontWeight: '800' },
+      h1 && { fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.4 },
       num && { fontVariant: ['tabular-nums'], fontWeight: '700' },
       center && { textAlign: 'center' },
       style,
@@ -63,7 +78,7 @@ export function Btn({ children, main, danger, big, disabled, onPress, label, sty
   const press = { id, accessibilityRole: 'button', accessibilityLabel: label, disabled, onPress } as const
   if (big) {
     return (
-      <Pressable {...press} style={({ pressed }) => [{ borderRadius: 16, backgroundColor: main ? '#1c5f55' : '#09090c', paddingBottom: pressed ? 1 : 4, marginTop: pressed ? 3 : 0, opacity: disabled ? 0.45 : 1 }, style]}>
+      <Pressable {...press} style={({ pressed }) => [{ borderRadius: 16, backgroundColor: main ? color.keyMainEdge : color.keyEdge, paddingBottom: pressed ? 1 : 4, marginTop: pressed ? 3 : 0, opacity: disabled ? 0.45 : 1 }, style]}>
         <LinearGradient colors={main ? KEY_MAIN : KEY} style={{ borderRadius: 16, minHeight: 54, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: ink, fontWeight: '800', fontSize: 22, textAlign: 'center' }}>{children}</Text>
         </LinearGradient>
@@ -71,7 +86,7 @@ export function Btn({ children, main, danger, big, disabled, onPress, label, sty
     )
   }
   return (
-    <Pressable {...press} style={({ pressed }) => [s.btn, main ? { backgroundColor: color.main, borderColor: color.main } : danger && { borderColor: '#ff9d9466' }, { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }, style]}>
+    <Pressable {...press} style={({ pressed }) => [s.btn, main ? { backgroundColor: color.main, borderColor: color.main } : danger && { borderColor: color.dangerEdge }, { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }, style]}>
       <Text style={{ color: ink, fontWeight: '700', fontSize: 16, textAlign: 'center' }}>{children}</Text>
     </Pressable>
   )
@@ -83,12 +98,13 @@ export const LinkBtn = ({ children, onPress }: { children: string; onPress: () =
   </Pressable>
 )
 
-export function Aurora({ dim, children }: { dim?: boolean; children: ReactNode }) {
+/** The northern lights, behind the sign-in and the PIN. */
+function Aurora({ children }: { children: ReactNode }) {
   return (
     <ImageBackground source={require('../assets/aurora.jpg')} resizeMode="cover" style={{ flex: 1, backgroundColor: color.bg }}
       // A browser would keep the size of the picture itself, which is smaller than a big screen.
       imageStyle={{ width: '100%', height: '100%' }}>
-      <View style={{ flex: 1, backgroundColor: dim ? '#0b1a22a6' : undefined }}>{children}</View>
+      {children}
     </ImageBackground>
   )
 }
@@ -131,11 +147,9 @@ export function Glass({ children }: { children: ReactNode }) {
         <ScrollView keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16, paddingTop: 16 + safe.top, paddingBottom: 16 + safe.bottom }}>
           <LinearGradient colors={['#35566af2', '#1c4a50ee', '#14202ef5']} locations={[0, 0.45, 1]} start={{ x: 0.1, y: 0 }} end={{ x: 0.6, y: 1 }}
-            style={{ width: '100%', maxWidth: 360, alignSelf: 'center', borderWidth: 2, borderColor: color.glow, borderRadius: 26, boxShadow: '0 0 28px #7ff0dc80', padding: 20, gap: 14 }}>
+            style={{ width: '100%', maxWidth: 360, alignSelf: 'center', borderWidth: 1, borderColor: color.edge, borderRadius: 26, boxShadow: `0 24px 60px ${color.shade}`, padding: 20, gap: 14 }}>
             <View style={[s.line, { gap: 14 }]}>
-              <View style={{ borderRadius: 20, backgroundColor: '#3d0000', paddingBottom: 4 }}>
-                <Image source={require('../assets/logo.jpg')} accessibilityLabel="Miss Milolo Cuisine logo" style={{ width: 104, height: 104, borderRadius: 20 }} />
-              </View>
+              <Image source={require('../assets/logo.jpg')} accessibilityLabel="Miss Milolo Cuisine logo" style={{ width: 104, height: 104, borderRadius: 20 }} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: color.text, fontSize: 19, lineHeight: 24, fontWeight: '700' }}>Miss Milolo Cuisine</Text>
                 <Text style={{ color: color.gold, fontSize: 15, fontWeight: '700', marginTop: 4 }}>{SLOGAN}</Text>
@@ -168,7 +182,7 @@ export function Fold({ title, note, closed, children }: { title: string; note?: 
         onPress={() => { folds.set(title, !open); setOpen(!open) }} style={[s.between, { minHeight: 46 }]}>
         <T h2 style={{ flex: 1 }}>{title}</T>
         {note && <T small tone="muted">{note}</T>}
-        <T tone="main" bold>{open ? '▴' : '▾'}</T>
+        <Drawing icon={open ? 'up' : 'down'} ink={color.muted} />
       </Pressable>
       {open && <View style={{ gap: 10, paddingBottom: 10 }}>{children}</View>}
     </View>
@@ -220,11 +234,14 @@ export const Open = ({ label, onPress, style, children }: { label: string; onPre
     <View style={style}>{children}</View>
   )
 
-export const Facts = ({ rows }: { rows: { name: string; value: string; tone?: Tone; onPress?: () => void }[] }) => (
+/** Says that a tap shows more. It stays on the line of the words before it. */
+export const Go = ({ small }: { small?: boolean }) => <T small={small} style={{ color: color.faint }}> ›</T>
+
+export const Facts = ({ rows, wide }: { /** For words and phone numbers, which need more room than amounts. */ wide?: boolean; rows: { name: string; value: string; tone?: Tone; onPress?: () => void }[] }) => (
   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
     {rows.map((r) => (
-      <Open key={r.name} label={`${r.name}, ${r.value}`} onPress={r.onPress} style={{ flexGrow: 1, flexBasis: 130 }}>
-        <T small tone="muted">{r.name}{r.onPress && <T small tone="main"> ›</T>}</T>
+      <Open key={r.name} label={`${r.name}, ${r.value}`} onPress={r.onPress} style={{ flexGrow: 1, flexBasis: wide ? 130 : 96 }}>
+        <T small tone="muted">{r.name}{r.onPress && <Go small />}</T>
         <T num tone={r.tone}>{r.value}</T>
       </Open>
     ))}
@@ -264,7 +281,7 @@ export function Sheet({ title, sub, onClose, foot, children }: { title: string; 
   return (
     <Modal visible={ready && !locked} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', backgroundColor: '#040b0fcc', paddingTop: 24 + safe.top, paddingBottom: wide ? 24 : 0 }}>
+        style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', backgroundColor: color.veil, paddingTop: 24 + safe.top, paddingBottom: wide ? 24 : 0 }}>
         <View accessibilityLabel={title} style={[s.sheet, wide && s.sheetWide]}>
           <View style={s.sheetHead}>
             <View style={{ flex: 1 }}>
@@ -314,9 +331,9 @@ export function LineTools({ what, ask, onEdit, onDelete }: { what: string; ask?:
   const [sure, setSure] = useState(false)
   if (sure) return <View style={{ paddingBottom: 10 }}><Sure ask={ask} onNo={() => setSure(false)} onYes={() => { setSure(false); onDelete?.() }} /></View>
   return (
-    <View style={{ flexDirection: 'row', gap: 18, marginTop: -6 }}>
-      <Small icon="edit" ink={color.main} label={`Edit ${what}`} onPress={onEdit}>Edit</Small>
-      {onDelete && <Small icon="trash" ink={color.danger} label={`Delete ${what}`} onPress={() => setSure(true)}>Delete</Small>}
+    <View style={{ flexDirection: 'row', gap: 18, marginTop: -12, marginBottom: -2 }}>
+      <Small icon="edit" ink={color.muted} label={`Edit ${what}`} onPress={onEdit}>Edit</Small>
+      {onDelete && <Small icon="trash" ink={color.muted} label={`Delete ${what}`} onPress={() => setSure(true)}>Delete</Small>}
     </View>
   )
 }
@@ -334,7 +351,7 @@ export function Flat({ children, danger, disabled, round, on, label, icon, onPre
   const ink = on ? color.main : danger ? color.danger : color.text
   return (
     <Pressable id={id} accessibilityRole="button" accessibilityLabel={label} aria-pressed={round ? !!on : undefined} accessibilityState={{ selected: on, disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [s.flat, round && s.chip, danger && { borderColor: '#ff9d9466' }, on && { borderColor: color.main, backgroundColor: '#6fdccb26' }, { opacity: disabled ? 0.45 : pressed ? 0.6 : 1 }, style]}>
+      style={({ pressed }) => [s.flat, round && s.chip, danger && { borderColor: color.dangerEdge }, on && { borderColor: color.main, backgroundColor: color.mainSoft }, { opacity: disabled ? 0.45 : pressed ? 0.6 : 1 }, style]}>
       {icon && <Drawing icon={icon} ink={ink} />}
       <Text style={{ color: ink, fontWeight: '600', fontSize: 15, textAlign: 'center', flexShrink: 1 }}>{children}</Text>
     </Pressable>
@@ -342,6 +359,13 @@ export function Flat({ children, danger, disabled, round, on, label, icon, onPre
 }
 
 const ICONS = {
+  home: 'M4 11l8-7l8 7v9h-5.5v-6h-5v6H4z',
+  dish: 'M3 18h18M5 15a7 7 0 0 1 14 0zM12 8V6',
+  truck: 'M3 6h11v10.5H3zM14 10h4l3 3.5v3h-7zM7.5 16.5a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 0 0 0-3.6zM17 16.5a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 0 0 0-3.6z',
+  store: 'M5 11v9h14v-9M4 4h16l1 5a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0zM10 20v-5h4v5',
+  chart: 'M4 20h16M7 16v-4M12 16V5M17 16V9',
+  down: 'M6 9.5l6 6l6-6',
+  up: 'M6 14.5l6-6l6 6',
   close: 'M6 6l12 12M18 6L6 18',
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5',
@@ -359,7 +383,7 @@ export const Drawing = ({ icon, ink = color.text, size = 19 }: { icon: Icon; ink
 )
 export const IconBtn = ({ icon, label, ink, onPress }: { icon: Icon; label: string; ink?: string; onPress: () => void }) => (
   <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff14', opacity: pressed ? 0.6 : 1 })}>
+    style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color.soft, opacity: pressed ? 0.6 : 1 })}>
     <Drawing icon={icon} ink={ink} />
   </Pressable>
 )
@@ -414,10 +438,10 @@ export function Select({ id, label, options, value, onPick, style }: {
   return (
     <Labeled label={label} style={style}>
       <Pressable id={id} accessibilityRole="button" accessibilityLabel={`${label}, ${now}`} aria-expanded={open} onPress={() => setOpen(!open)} style={[inputLook, s.between]}>
-        <T style={{ flex: 1 }} numberOfLines={1}>{now}</T><T tone="main">{open ? '▴' : '▾'}</T>
+        <T style={{ flex: 1 }} numberOfLines={1}>{now}</T><Drawing icon={open ? 'up' : 'down'} ink={color.muted} />
       </Pressable>
       {open && (
-        <View style={{ backgroundColor: color.dark, borderRadius: 10, borderWidth: 1, borderColor: color.border }}>
+        <View style={{ backgroundColor: color.dark, borderRadius: 10, borderWidth: 1, borderColor: color.edge }}>
           {options.map((o, i) => (
             <Pressable key={o.value} accessibilityRole="button" onPress={() => { onPick(o.value); setOpen(false) }} style={[{ minHeight: 46, justifyContent: 'center', paddingHorizontal: 12 }, i > 0 && s.above]}>
               <T bold={o.value === value} tone={o.value === value ? 'main' : undefined}>{o.name}</T>
@@ -448,7 +472,7 @@ export function Segments<V extends string>({ options, value, onPick, label, smal
     <View accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: color.dark, borderRadius: 12, padding: 4 }}>
       {options.map((o) => (
         <Pressable key={o} accessibilityRole="button" aria-pressed={o === value} accessibilityState={{ selected: o === value }} onPress={() => onPick(o)}
-          style={{ flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: o === value ? '#3a3a44' : undefined }}>
+          style={{ flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: o === value ? color.picked : undefined }}>
           <T bold small={small} center tone={o === value ? undefined : 'muted'}>{o}</T>
         </Pressable>
       ))}
@@ -462,9 +486,9 @@ export function Bars<N extends string>({ rows, format, onOpen }: { rows: [N, num
     <View style={{ gap: 10 }}>
       {rows.map(([name, n]) => (
         <Open key={name} label={`${name}, ${format(n)}`} onPress={onOpen && (() => onOpen(name))} style={{ gap: 4 }}>
-          <Head><T>{name}{onOpen && <T tone="main"> ›</T>}</T><T num>{format(n)}</T></Head>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: color.dark, overflow: 'hidden' }}>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: color.main, width: `${(n / max) * 100}%` }} />
+          <Head><T>{name}{onOpen && <Go />}</T><T num>{format(n)}</T></Head>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: color.dark, overflow: 'hidden' }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: color.main, width: `${(n / max) * 100}%` }} />
           </View>
         </Open>
       ))}
@@ -481,7 +505,7 @@ export function Ring({ sold, spent }: { sold: number; spent: number }) {
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={none ? 'No money recorded' : sold ? `${kept}% of sales kept` : 'Only expenses so far'}>
       <Svg width={112} height={112} viewBox="0 0 112 112">
-        <Circle cx={56} cy={56} r={46} fill="none" strokeWidth={13} stroke={none ? '#ffffff26' : color.good} />
+        <Circle cx={56} cy={56} r={46} fill="none" strokeWidth={13} stroke={none ? color.edge : color.good} />
         {used > 0 && <Circle cx={56} cy={56} r={46} fill="none" strokeWidth={13} stroke={color.spent} strokeDasharray={`${used * length} ${length}`} transform="rotate(-90 56 56)" />}
         <SvgText x={56} y={sold ? 55 : 61} textAnchor="middle" fill={color.text} fontFamily={FONT} fontSize={22} fontWeight="800">{sold ? `${kept}%` : '–'}</SvgText>
         {sold > 0 && <SvgText x={56} y={72} textAnchor="middle" fontFamily={FONT} fill={color.muted} fontSize={13}>kept</SvgText>}
@@ -495,16 +519,16 @@ export const s = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   two: { flexDirection: 'row', gap: 12, alignItems: 'stretch' },
   half: { flex: 1 },
-  card: { backgroundColor: color.card, borderWidth: 1, borderColor: color.border, borderRadius: 14, padding: 14, gap: 10 },
+  card: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 14, padding: 16, gap: 10 },
   pill: { alignSelf: 'flex-start', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 2, backgroundColor: color.dark },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 52, paddingVertical: 8 },
-  above: { borderTopWidth: 1, borderTopColor: color.border },
-  sheet: { width: '100%', maxWidth: 540, flexShrink: 1, backgroundColor: '#132b37', borderWidth: 1, borderColor: '#7ff0dc33', borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden' },
-  sheetWide: { borderRadius: 20, boxShadow: '0 24px 70px #000000a6' },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingRight: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#ffffff1a' },
-  sheetFoot: { paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#ffffff1a', backgroundColor: '#10252f' },
-  btn: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#ffffff26', backgroundColor: '#ffffff12', paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
-  box: { borderWidth: 1, borderColor: '#ffffff24', borderRadius: 12, backgroundColor: '#0c202980', padding: 12, gap: 10 },
-  flat: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: '#ffffff33', paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
-  chip: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: '#ffffff2e', paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
+  above: { borderTopWidth: 1, borderTopColor: color.line },
+  sheet: { width: '100%', maxWidth: 540, flexShrink: 1, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.line, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden' },
+  sheetWide: { borderRadius: 20, boxShadow: `0 24px 70px ${color.shade}` },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingRight: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.line },
+  sheetFoot: { paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.foot },
+  btn: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: color.edge, backgroundColor: color.soft, paddingHorizontal: 16, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
+  box: { borderWidth: 1, borderColor: color.line, borderRadius: 14, backgroundColor: color.card, padding: 16, gap: 10 },
+  flat: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: color.edge, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: color.edge, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
 })
